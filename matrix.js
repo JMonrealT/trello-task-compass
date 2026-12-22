@@ -30,6 +30,7 @@ let lanes = [], detail, hideTimer;
 let scatter = null, fitScatterToData = true;
 let legendPosition, legendDrag;
 let showScatterLabels = false;
+let viewStorageKey, selectedListIds = null;
 
 const tr = text => MatrixLocale.translate(settings.lang, text);
 const count = (n, singular, plural) => n + ' ' + tr(n === 1 ? singular : plural);
@@ -218,6 +219,53 @@ function demoData() {
   }))];
 }
 
+function restoreView() {
+  let saved;
+  try {
+    const {board, member} = t.getContext?.() ?? {};
+    if (!board || !member) return;
+    viewStorageKey = 'trello-task-matrix-view:' + board + ':' + member;
+    saved = JSON.parse(localStorage.getItem(viewStorageKey));
+  } catch {
+    return;
+  }
+  if (!saved) return;
+
+  if (saved.axis === 'urgency' || saved.axis === 'effort') setMode(saved.axis);
+  setClassification(saved.numeric === true);
+  if (typeof saved.groupByList === 'boolean') setGrouping(saved.groupByList);
+  fitScatterToData = saved.fitToData !== false;
+  setScatterLabels(saved.showCards === true);
+  if (Array.isArray(saved.listIds)) {
+    selectedListIds = new Set(saved.listIds.filter(id => typeof id === 'string'));
+  }
+  if (typeof saved.search === 'string') $('search').value = saved.search;
+  if (Number.isFinite(saved.legend?.x) && Number.isFinite(saved.legend?.y)) {
+    legendPosition = {x: saved.legend.x, y: saved.legend.y};
+  }
+}
+
+function saveView() {
+  if (!viewStorageKey || !loaded) return;
+  try {
+    localStorage.setItem(viewStorageKey, JSON.stringify({
+      axis: mode,
+      numeric,
+      groupByList,
+      fitToData: fitScatterToData,
+      showCards: showScatterLabels,
+      listIds: selectedListIds === null ? null : [...selectedListIds],
+      search: $('search').value,
+      legend: legendPosition,
+    }));
+  } catch { /* The matrix still works when browser storage is unavailable. */ }
+}
+
+function saveListSelection() {
+  selectedListIds = selection.size === lists.length ? null : new Set(selection);
+  saveView();
+}
+
 function updateLists() {
   const holder = $('list-options');
   holder.replaceChildren();
@@ -229,6 +277,7 @@ function updateLists() {
     input.addEventListener('change', () => {
       if (input.checked) selection.add(list.id);
       else selection.delete(list.id);
+      saveListSelection();
       render();
     });
     label.append(input, document.createTextNode(list.name));
@@ -238,6 +287,7 @@ function updateLists() {
 
 function selectAll(value) {
   selection = new Set(value ? lists.map(list => list.id) : []);
+  saveListSelection();
   updateLists();
   render();
 }
@@ -246,6 +296,7 @@ function setMode(value) {
   mode = value;
   $('effort').setAttribute('aria-pressed', String(mode === 'effort'));
   $('urgency').setAttribute('aria-pressed', String(mode === 'urgency'));
+  saveView();
   render();
 }
 
@@ -253,6 +304,7 @@ function setClassification(useCoordinates) {
   numeric = useCoordinates;
   $('labels-mode').setAttribute('aria-pressed', String(!numeric));
   $('coordinates-mode').setAttribute('aria-pressed', String(numeric));
+  saveView();
   render();
 }
 
@@ -916,6 +968,7 @@ async function load() {
             localize();
           }
         }
+        restoreView();
       }
       boardLists = await MatrixTrelloData.boardLists(t);
       active = M.activeLists(boardLists, settings.hidden);
@@ -931,12 +984,8 @@ async function load() {
         }
       }
     }
-    const previousIds = new Set(lists.map(list => list.id));
-    const allowed = new Set(active.map(list => list.id));
-    const allSelected = selection.size === previousIds.size;
-    selection = loaded && !allSelected
-      ? new Set([...allowed].filter(id => selection.has(id)))
-      : new Set(allowed);
+    selection = new Set(active.map(list => list.id)
+      .filter(id => selectedListIds === null || selectedListIds.has(id)));
     lists = active;
     defaultListColors = new Map(M.activeLists(boardLists).map((list, index) => [list.id, defaultListColor(index)]));
     cards = boardCards;
@@ -978,6 +1027,7 @@ legendHandle.addEventListener('pointermove', event => {
 legendHandle.addEventListener('lostpointercapture', event => {
   if (legendDrag?.id !== event.pointerId) return;
   legendDrag = null;
+  saveView();
   if (scatter) positionScatterLabels();
 });
 legendHandle.addEventListener('keydown', event => {
@@ -986,17 +1036,24 @@ legendHandle.addEventListener('keydown', event => {
   event.preventDefault();
   const key = $('scatter-key');
   legendPosition = positionScatterLegend(key.offsetLeft + step[0] * 16, key.offsetTop + step[1] * 16);
+  saveView();
   positionScatterLabels();
 });
-$('scatter-labels-toggle').addEventListener('click', event => {
-  showScatterLabels = !showScatterLabels;
-  event.currentTarget.setAttribute('aria-pressed', String(showScatterLabels));
-  $('scatter-points').toggleAttribute('data-show-labels', showScatterLabels);
-  $('scatter-lines').hidden = !showScatterLabels;
+function setScatterLabels(value) {
+  showScatterLabels = value;
+  $('scatter-labels-toggle').setAttribute('aria-pressed', String(value));
+  $('scatter-points').toggleAttribute('data-show-labels', value);
+  $('scatter-lines').hidden = !value;
+}
+
+$('scatter-labels-toggle').addEventListener('click', () => {
+  setScatterLabels(!showScatterLabels);
+  saveView();
   positionScatterLabels();
 });
 $('scatter-fit').addEventListener('click', () => {
   fitScatterToData = !fitScatterToData;
+  saveView();
   render();
 });
 $('scatter-review').addEventListener('click', event => {
@@ -1011,6 +1068,7 @@ function setGrouping(value) {
 
 $('group-lists').addEventListener('click', () => {
   setGrouping(!groupByList);
+  saveView();
   render();
 });
 $('labels-mode').addEventListener('click', () => setClassification(false));
@@ -1032,7 +1090,10 @@ codeButton.addEventListener('blur', () => {
 });
 $('all').addEventListener('click', () => selectAll(true));
 $('none').addEventListener('click', () => selectAll(false));
-$('search').addEventListener('input', render);
+$('search').addEventListener('input', () => {
+  saveView();
+  render();
+});
 $('refresh').addEventListener('click', load);
 $('trello-key-form').addEventListener('submit', saveApiKey);
 $('trello-authorize').addEventListener('click', authorizeReading);

@@ -10,11 +10,16 @@ const apiRequests = [];
 let dashboardDue;
 let dashboardFailure = false;
 let invalidMatrixToken = false;
+let codedMatrixCards = false;
 const sdk = `
   let savedSettings;
   window.TrelloPowerUp = {
     initialize: capabilities => { window.capabilities = capabilities; },
     iframe: () => ({
+      getContext: () => ({
+        board: new URLSearchParams(location.search).get('board') || 'matrix-test-board',
+        member: new URLSearchParams(location.search).get('member') || 'matrix-test-member',
+      }),
       lists: async (...fields) => {
         if (fields.join(',') !== 'id,name') throw new Error('List metadata must omit cards');
         return [
@@ -79,6 +84,7 @@ async function serve(context, sdkBody) {
       } else if (invalidMatrixToken) {
         return route.fulfill({status:401,headers:{'Access-Control-Allow-Origin':site}});
       }
+      if (codedMatrixCards) card.name = '(8.5, 120.25) ' + card.name;
       return route.fulfill({ json:[card], headers:{'Access-Control-Allow-Origin':site} });
     }
     if (url.origin === 'https://trello.com' && url.pathname === '/c/Card0001') {
@@ -481,7 +487,7 @@ async function serve(context, sdkBody) {
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
     assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=translucent-labels', title: 'Task matrix', fullscreen: true});
+    assert.deepEqual(result.modal, {url: './matrix.html?view=remember-view', title: 'Task matrix', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
     assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
 
@@ -602,6 +608,41 @@ async function serve(context, sdkBody) {
       assert.match(request.authorization, /oauth_token="mock-token"/);
     }
     assert.ok(apiRequests.every(item=>[1,3].some(n=>item.path==='/1/lists/'+listId(n)+'/cards')));
+    codedMatrixCards = true;
+    await live.reload();
+    await live.getByRole('link', {name:/Visible card/}).waitFor();
+    assert.equal(await live.getByRole('searchbox').inputValue(), 'Visible');
+    await live.getByRole('button', {name:'Código', exact:true}).click();
+    await live.getByRole('button', {name:'Mostrar tarjetas'}).click();
+    await live.getByRole('button', {name:'Ajustar a los datos'}).click();
+    await live.getByRole('button', {name:'Agrupar por lista'}).click();
+    await live.getByRole('button', {name:'Leyenda'}).press('ArrowRight');
+    const legendLeft = await live.locator('#scatter-key').evaluate(legend => legend.offsetLeft);
+    assert.ok(legendLeft > 8);
+
+    await live.reload();
+    await live.locator('.scatter-task-label').first().waitFor();
+    for (const [id, pressed] of [
+      ['coordinates-mode', 'true'], ['effort', 'true'], ['scatter-labels-toggle', 'true'],
+      ['scatter-fit', 'false'], ['group-lists', 'true'],
+    ]) assert.equal(await live.locator('#' + id).getAttribute('aria-pressed'), pressed);
+    assert.equal(await live.getByRole('searchbox').inputValue(), 'Visible');
+    assert.equal(await live.locator('#scatter-key').evaluate(legend => legend.offsetLeft), legendLeft);
+    await live.locator('#filter-summary').click();
+    await live.getByRole('button', {name:'Ninguna', exact:true}).click();
+    await live.reload();
+    await live.locator('#scatter-empty').waitFor();
+    assert.match(await live.locator('#filter-summary').innerText(), /^0 listas/);
+    await live.locator('#filter-summary').click();
+    await live.getByRole('button', {name:'Todas', exact:true}).click();
+    await live.locator('.scatter-task-label').first().waitFor();
+
+    for (const contextChange of ['board=other-board', 'member=other-member']) {
+      await live.goto(site + '/matrix.html?' + contextChange);
+      await live.getByRole('link', {name:/Visible card/}).waitFor();
+      assert.equal(await live.locator('#labels-mode').getAttribute('aria-pressed'), 'true');
+      assert.equal(await live.getByRole('searchbox').inputValue(), '');
+    }
     assert.deepEqual(errors, []);
     console.log('OK: Chrome, prueba local sin red, conector, ambos ejes, recuentos, filtros, búsqueda, idioma, configuración y navegación con SDK simulado.');
   } finally {
