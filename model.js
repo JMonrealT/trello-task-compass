@@ -61,7 +61,7 @@
     if (integer > limit || (integer === limit && decimal)) return null;
     return decimal ? integer + '.' + decimal : String(integer);
   }
-  const coordinatePrefix = /^\s*\(\s*(\d+(?:\.\d*)?|\.\d+)\s*,\s*(\d+(?:\.\d*)?|\.\d+)\s*\)/;
+  const coordinatePrefix = /^\s*\(\s*(\d+(?:\.\d*)?|\.\d+)\s*,\s*(\d+(?:\.\d*)?|\.\d+)\s*(?:,\s*(B)\s*)?\)/i;
   function compactTitle(title) {
     return title.replace(coordinatePrefix,'').trim() || title;
   }
@@ -70,7 +70,8 @@
     if (!prefix) return null;
     const y = decimalWithin(prefix[1], 9);
     const x = decimalWithin(prefix[2], 999);
-    return y === null || x === null ? null : {y, x};
+    if (y === null || x === null) return null;
+    return prefix[3] ? {y, x, blocked: true} : {y, x};
   }
   function compareDecimals(a,b) {
     const [ai,af=''] = a.split('.');

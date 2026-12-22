@@ -212,7 +212,7 @@ function demoData() {
     ['Tarjeta excluida', 'Excluded card', 7, 0, 1, due(-1)],
   ];
   const codes = ['(8.5,120.25) ', '(9,400) ', '(8.5,120.25) ', '(6,52) ', '(6,400) ',
-    '(4.75,52) ', '(4.75,120.25) ', '(2,0) ', '(2,52) '];
+    '(4.75,52,B) ', '(4.75,120.25) ', '(2,0) ', '(2,52) '];
   return [lists, samples.map(([es, en, list, priority, effort, due], i) => ({
     id: 'c' + i, name: (codes[i] ?? '') + (settings.lang === 'en' ? en : es), idList: 'l' + list,
     labels: [{name: M.priorities[priority]}, {name: M.efforts[effort]}], due, pos: i,
@@ -441,6 +441,9 @@ function showDetail(anchor, card, formatDate, pinned, group = null, groupName = 
     for (const [label, value] of [
       ['Lista', card.list], ['Prioridad', priority], ['Vencimiento', deadline], ['Esfuerzo', effort],
     ]) fields.append(node('dt', '', tr(label)), node('dd', '', value));
+    if (card.coordinates?.blocked) {
+      fields.append(node('dt', '', tr('Estado')), node('dd', '', tr('Bloqueada')));
+    }
     body.replaceChildren(fields);
   } else {
     $('detail-title').textContent = groupName ?? tr(numeric ? 'Tarjetas en este punto' : 'Tarjetas de esta celda');
@@ -474,6 +477,11 @@ function cardButton(card, formatDate) {
   button.setAttribute('aria-label', card.name);
   button.setAttribute('aria-controls', 'card-detail');
   button.setAttribute('aria-expanded', 'false');
+  const description = [];
+  if (card.coordinates?.blocked) {
+    button.setAttribute('data-blocked', '');
+    description.push(tr('Bloqueada'));
+  }
   const priority = numeric
     ? card.coordinates && numericPriority(card.coordinates.y)
     : M.priorities.indexOf(card.priority);
@@ -490,10 +498,11 @@ function cardButton(card, formatDate) {
     if (Number.isFinite(due)) {
       const deadline = node('time', 'task-deadline', compactDateFormat.format(due));
       deadline.setAttribute('datetime', new Date(due).toISOString());
-      button.setAttribute('aria-description', tr('Vencimiento') + ': ' + formatDate.format(due));
+      description.push(tr('Vencimiento') + ': ' + formatDate.format(due));
       button.append(deadline);
     }
   }
+  if (description.length) button.setAttribute('aria-description', description.join(' · '));
   button.append(node('span', 'task-name', M.compactTitle(card.name)));
   button.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse') showDetail(button, card, formatDate, false);
@@ -721,7 +730,9 @@ function drawScatter() {
     const deadline = Number.isFinite(due) ? compactDateFormat.format(due) : tr('Sin fecha');
     label.append(control.querySelector('.task-name'), node('span', 'scatter-task-meta', deadline));
     const line = node('span', 'scatter-label-line');
-    control.setAttribute('aria-description', tr('Vencimiento') + ': ' + deadline);
+    line.toggleAttribute('data-blocked', Boolean(card.coordinates.blocked));
+    const status = card.coordinates.blocked ? tr('Bloqueada') + ' · ' : '';
+    control.setAttribute('aria-description', status + tr('Vencimiento') + ': ' + deadline);
     control.append(label);
     scatter.anchors.push({x, y, radius: hit / 2, control, label, line});
     return control;
@@ -825,8 +836,8 @@ function render() {
   const search = M.norm($('search').value);
   const items = M.tasks(cards, lists, new Date(), settings)
     .filter(card => selection.has(card.listId) && M.norm(card.name).includes(search));
+  for (const card of items) card.coordinates = M.coordinates(card.name);
   if (numeric) {
-    for (const card of items) card.coordinates = M.coordinates(card.name);
     const valid = items.filter(card => card.coordinates);
     if (mode === 'urgency') {
       const highestEffort = valid.reduce((maximum, card) => Math.max(maximum, titleEffort(card)), 0);

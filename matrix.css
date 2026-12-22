@@ -156,3 +156,5 @@ main>:not(.matrix-wrap){flex-shrink:0}
 .scatter-points .task:hover .scatter-task-label,.scatter-points .task:focus-visible .scatter-task-label,.scatter-points .task[aria-expanded=true] .scatter-task-label{border-color:var(--accent);background:color-mix(in srgb,var(--soft) 88%,transparent)}
 .scatter-label-line{position:absolute;border-top:1px solid var(--muted);opacity:.42;transform-origin:left center}
 body:has(#scatter-chart:not([hidden])) .card-detail:has(.detail-close[hidden]){pointer-events:none}
+.task[data-blocked]{opacity:.52}
+.scatter-label-line[data-blocked]{opacity:.22}

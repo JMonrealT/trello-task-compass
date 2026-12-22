@@ -22,8 +22,8 @@ const MatrixLocale = (() => {
     'No hay tarjetas con coordenadas válidas.': 'No cards have valid coordinates.',
     'Tarjetas en este punto': 'Cards at this point',
     'Sin código válido': 'No valid code',
-    'Usa (prioridad,esfuerzo) al principio del título. La prioridad va de 0 a 9 y el esfuerzo de 0 a 999. Usa punto para los decimales. Ejemplo: (8.5,120.25) Preparar informe':
-      'Start the title with (priority,effort). Priority ranges from 0 to 9 and effort from 0 to 999. Use a decimal point. Example: (8.5,120.25) Prepare report',
+    'Usa (prioridad,esfuerzo) al principio del título. La prioridad va de 0 a 9 y el esfuerzo de 0 a 999. Usa punto para los decimales. Ejemplo: (8.5,120.25) Preparar informe. Añade ,B si está bloqueada: (8.5,120.25,B).':
+      'Start the title with (priority,effort). Priority ranges from 0 to 9 and effort from 0 to 999. Use a decimal point. Example: (8.5,120.25) Prepare report. Add ,B to mark it as blocked: (8.5,120.25,B).',
     'Filas anteriores': 'Previous rows', 'Filas siguientes': 'Next rows',
     'Columnas anteriores': 'Previous columns', 'Columnas siguientes': 'Next columns',
     'Filas': 'Rows', 'Columnas': 'Columns', 'de': 'of',
@@ -61,7 +61,7 @@ const MatrixLocale = (() => {
     'No se pudo abrir la tarjeta. Actualiza la matriz e inténtalo de nuevo.':
       'Could not open the card. Refresh the matrix and try again.',
     'Editar en Trello (pestaña nueva)': 'Edit in Trello (new tab)', 'Cerrar detalle': 'Close details',
-    'Lista': 'List', 'Vencimiento': 'Due date', 'Prioridad': 'Priority',
+    'Estado': 'Status', 'Bloqueada': 'Blocked', 'Lista': 'List', 'Vencimiento': 'Due date', 'Prioridad': 'Priority',
     'Tarjetas de esta celda': 'Cards in this cell',
     'No se han podido leer las tarjetas. Abre la matriz desde el botón de Trello y pulsa Actualizar.':
       'Could not read the cards. Open the matrix from the Trello button and select Refresh.',

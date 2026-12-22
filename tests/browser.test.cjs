@@ -106,6 +106,9 @@ async function serve(context, sdkBody) {
     await page.goto(site + '/matrix.html?demo=1');
     await page.locator('.task').first().waitFor();
     assert.equal(await page.locator('.task').count(), 10);
+    const blockedCard = page.getByRole('button', {name:/Revisar documentación/});
+    assert.equal(await blockedCard.evaluate(card => getComputedStyle(card).opacity), '0.52');
+
     assert.equal(await page.locator('.matrix-head .matrix-heading').count(), 7);
     const tableWidths = await page.locator('.matrix-head .matrix-heading').evaluateAll(headings =>
       headings.map(heading => heading.getBoundingClientRect().width));
@@ -259,6 +262,11 @@ async function serve(context, sdkBody) {
     await page.locator('#scatter-chart').waitFor();
     assert.equal(await page.locator('.scatter-axis-x').textContent(), 'Esfuerzo (log)');
     assert.equal(await page.locator('#matrix').isVisible(), false);
+    assert.equal(await blockedCard.evaluate(card => getComputedStyle(card).opacity), '0.52');
+    assert.match(await blockedCard.getAttribute('aria-description'), /^Bloqueada · Vencimiento:/);
+    await blockedCard.hover();
+    await page.locator('#detail-body').getByText('Bloqueada', {exact:true}).waitFor();
+    await page.getByRole('searchbox').hover();
     const point = page.getByRole('button',{name:/Preparar entrega técnica/});
     const ratios = () => point.evaluate(node => {
       const box = node.getBoundingClientRect();
@@ -507,7 +515,7 @@ async function serve(context, sdkBody) {
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
     assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=urgency-widths', title: 'Task matrix', fullscreen: true});
+    assert.deepEqual(result.modal, {url: './matrix.html?view=blocked-cards', title: 'Task matrix', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
     assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
 
