@@ -81,23 +81,27 @@ const datedOnly = classified.slice(0, 2);
 const datedColumns = ['Vencidas','Hoy','Esta semana','Próxima semana','Más adelante'];
 for (const build of [M.matrix, M.coordinateMatrix]) {
   assert.deepEqual(build(datedOnly,'urgency').cols, datedColumns);
-  assert.deepEqual(build([],'urgency').cols, datedColumns);
+  assert.deepEqual(build([],'urgency').cols, datedColumns.slice(1));
+  assert.deepEqual(build(datedOnly.slice(1),'urgency').cols, datedColumns.slice(1));
 }
+const weights = M.categoryWeights(datedColumns,'urgency');
+assert.deepEqual(weights, [0.5, 0.5, 1, 1, 1]);
+assert.deepEqual(M.categoryWeights([...M.efforts], 'effort'), [1, 1, 1, 1]);
 const nearPriority = [
   {...datedOnly[0], coordinates:{y:'8.49',x:'140'}, due:'2026-12-15T21:00:00Z', listIndex:1},
   {...datedOnly[0], due:'2026-12-15T20:00:00Z', listIndex:2},
   {...datedOnly[1], due:'2026-12-16T08:00:00Z', listIndex:0},
   {...datedOnly[0], coordinates:{y:'2',x:'10'}, due:'2026-12-15T22:00:00Z', listIndex:0},
 ];
-const urgencyPlot = scatter.projectUrgency(nearPriority, datedColumns, 650, 400, false, 56);
+const urgencyPlot = scatter.projectUrgency(nearPriority, datedColumns, 650, 400, false, 56, weights);
 const [firstUrgent, nextUrgent, laterUrgent, today] = urgencyPlot.marks;
 assert.equal(firstUrgent.y, 8.5/9);
 assert.equal(nextUrgent.y, 8.49/9);
-assert.ok(firstUrgent.x < nextUrgent.x && nextUrgent.x < laterUrgent.x && laterUrgent.x < 1/5);
-assert.ok(today.x > 1/5 && today.x < 2/5);
-const crowded = scatter.projectUrgency(Array(20).fill(datedOnly[0]), datedColumns, 360, 240, false, 56);
+assert.ok(firstUrgent.x < nextUrgent.x && nextUrgent.x < laterUrgent.x && laterUrgent.x < 1/8);
+assert.ok(today.x > 1/8 && today.x < 1/4);
+const crowded = scatter.projectUrgency(Array(20).fill(datedOnly[0]), datedColumns, 360, 240, false, 56, weights);
 assert.equal(new Set(crowded.marks.map(mark => mark.x)).size,20);
-assert.ok(crowded.marks.every(mark => mark.y === 8.5/9 && mark.scale < 1));
+assert.ok(crowded.marks.every(mark => mark.y === 8.5/9 && mark.scale < 1 && mark.x < 1/8));
 const byEffort = M.coordinateMatrix(classified,'effort');
 assert.deepEqual(byEffort.cols,[...M.efforts,M.invalidEffort]);
 assert.equal(byEffort.groups.get('8.5|'+M.efforts[1]).length,1);

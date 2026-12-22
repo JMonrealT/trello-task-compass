@@ -107,6 +107,14 @@ async function serve(context, sdkBody) {
     await page.locator('.task').first().waitFor();
     assert.equal(await page.locator('.task').count(), 10);
     assert.equal(await page.locator('.matrix-head .matrix-heading').count(), 7);
+    const tableWidths = await page.locator('.matrix-head .matrix-heading').evaluateAll(headings =>
+      headings.map(heading => heading.getBoundingClientRect().width));
+    assert.ok(Math.abs(tableWidths[1] * 2 - tableWidths[3]) < 1);
+    assert.ok(Math.abs(tableWidths[2] * 2 - tableWidths[3]) < 1);
+    await page.getByRole('searchbox').fill('entrega técnica');
+    assert.match(await page.locator('.matrix-heading').nth(1).innerText(), /^Hoy/);
+    await page.getByRole('searchbox').fill('');
+
     const layout = await demo.newPage();
     await layout.setViewportSize({width:1680,height:1000});
     await layout.goto(site + '/matrix.html?demo=1');
@@ -142,8 +150,8 @@ async function serve(context, sdkBody) {
     const [center] = await inspectCell();
     assert.ok(Math.abs(center.x - 0.5) < 0.03 && Math.abs(center.y - 0.5) < 0.03);
     await layout.evaluate(() => {
-      const sample = cards[0];
-      cards = cards.concat(Array.from({length:8},(_, i)=>({...sample,id:'layout-'+i,name:'Distribución de prueba '+i})));
+      const sample = {...cards[0], due:new Date(Date.now() + 30 * 86400000).toISOString()};
+      cards = [sample, ...cards.slice(1), ...Array.from({length:8},(_, i)=>({...sample,id:'layout-'+i,name:'Distribución de prueba '+i}))];
       render();
     });
     const positions = await inspectCell();
@@ -362,6 +370,18 @@ async function serve(context, sdkBody) {
     assert.equal(await page.locator('#scatter-chart').isVisible(), true);
     assert.equal(await page.locator('#matrix').isVisible(), false);
     assert.match(await page.locator('.scatter-band-label').first().innerText(), /^Vencidas/);
+    const bandWidths = await page.locator('.scatter-band').evaluateAll(bands =>
+      bands.map(band => band.getBoundingClientRect().width));
+    for (const width of bandWidths.slice(0, 2)) assert.ok(Math.abs(width * 2 - bandWidths[2]) < 1);
+    const scatterSearch = page.getByRole('searchbox');
+    await scatterSearch.fill('entrega técnica');
+    assert.match(await page.locator('.scatter-band-label').first().innerText(), /^Hoy/);
+    const [todayWidth, weekWidth] = await page.locator('.scatter-band').evaluateAll(bands =>
+      bands.map(band => band.getBoundingClientRect().width));
+    assert.ok(Math.abs(todayWidth * 2 - weekWidth) < 1);
+    assert.equal(await page.locator('#scatter-points .task').count(), 1);
+    await scatterSearch.fill('');
+
     assert.equal(await counts('.scatter-band .column-count'),9);
     assert.equal(await cardLabels.count(), 9);
     await cardsToggle.click();
@@ -487,7 +507,7 @@ async function serve(context, sdkBody) {
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
     assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=remember-view', title: 'Task matrix', fullscreen: true});
+    assert.deepEqual(result.modal, {url: './matrix.html?view=urgency-widths', title: 'Task matrix', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
     assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
 

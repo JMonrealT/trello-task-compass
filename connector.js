@@ -11,7 +11,7 @@ window.TrelloPowerUp.initialize({
       icon,
       callback: function (t) {
         return t.modal({
-          url: './matrix.html?view=remember-view',
+          url: './matrix.html?view=urgency-widths',
           title: MatrixLocale.translate(lang, 'Matriz de tareas'),
           fullscreen: true
         });

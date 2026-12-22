@@ -572,24 +572,25 @@ function fitMatrix() {
   const stage = $('matrix-wrap');
   const map = $('matrix');
   if (!stage.clientHeight || !lanes.length || !lanes[0].cells.length) return;
-  const cells = lanes[0].cells.length;
-  const axis = map.firstElementChild.firstElementChild.offsetWidth;
-  const width = (stage.clientWidth - axis) / cells - (groupByList ? 16 : 8);
+  const widths = [...map.firstElementChild.children].slice(1)
+    .map(heading => heading.getBoundingClientRect().width - (groupByList ? 16 : 8));
+  const minimumWidth = Math.min(...widths.filter((_, i) => lanes.some(lane => lane.cells[i].count)));
   const budget = stage.clientHeight - map.firstElementChild.offsetHeight - 3 * lanes.length;
   const cellHeaderHeight = groupByList ? 22 : 20;
   const total = sizes => sizes.reduce((sum, size) => sum + size, 0);
-  const rowSizes = (columns, height) => lanes.map(lane => Math.max(34, cellHeaderHeight + Math.max(...lane.cells.map(cell =>
+  const rowSizes = (columns, height) => lanes.map(lane => Math.max(34, cellHeaderHeight + Math.max(...lane.cells.map((cell, i) =>
     cell.groups
-      ? total(groupSizes(cell.groups, columns, height)) + groupGap * (cell.groups.length - 1)
-      : cardRowsHeight(cell.count, columns, height)))));
+      ? total(groupSizes(cell.groups, columns[i], height)) + groupGap * (cell.groups.length - 1)
+      : cardRowsHeight(cell.count, columns[i], height)))));
+  const columnCounts = target => widths.map(width => Math.max(1, Math.floor(width / target)));
 
-  const labelColumns = Math.max(1, Math.floor(width / 110));
+  const labelColumns = columnCounts(110);
   const labelHeight = 51;
-  const labelsFit = width >= 92 && total(rowSizes(labelColumns, labelHeight)) <= budget;
-  const markerColumns = Math.max(1, Math.floor(width / 50));
+  const labelsFit = minimumWidth >= 92 && total(rowSizes(labelColumns, labelHeight)) <= budget;
+  const markerColumns = columnCounts(50);
   const markerHeight = 60;
-  const roomyMarkers = (groupByList && width >= 50) || total(rowSizes(markerColumns, markerHeight)) <= budget;
-  const columns = labelsFit ? labelColumns : roomyMarkers ? markerColumns : Math.max(1, Math.floor(width / 35));
+  const roomyMarkers = (groupByList && minimumWidth >= 50) || total(rowSizes(markerColumns, markerHeight)) <= budget;
+  const columns = labelsFit ? labelColumns : roomyMarkers ? markerColumns : columnCounts(35);
   const cardHeight = labelsFit ? labelHeight : roomyMarkers ? markerHeight : 38;
   const sizes = rowSizes(columns, cardHeight);
   // Grouped rows can grow inside the scrollable matrix to keep their cards visible.
@@ -606,27 +607,30 @@ function fitMatrix() {
 
   lanes.forEach((lane, i) => {
     const height = Math.max(cardHeight, laneHeights[i] - cellHeaderHeight);
-    for (const cell of lane.cells) {
+    lane.cells.forEach((cell, j) => {
+      const width = widths[j], capacity = columns[j];
       if (cell.stack) {
-        const fits = fitStack(cell.stack, cell.count, columns, width, height, cardHeight, aspect);
+        const fits = fitStack(cell.stack, cell.count, capacity, width, height, cardHeight, aspect);
         if (cell.cluster) {
           cell.stack.hidden = clustered && !fits;
           cell.cluster.hidden = !cell.stack.hidden;
         }
       } else if (cell.groups) {
-        const sizes = groupSizes(cell.groups, columns, cardHeight);
+        const sizes = groupSizes(cell.groups, capacity, cardHeight);
         const gaps = groupGap * (sizes.length - 1);
         const spare = Math.max(0, height - total(sizes) - gaps);
         cell.groups.forEach((g, index) => {
           g.element.style.setProperty('--list-height', sizes[index] + 'px');
           const space = sizes[index] - groupHeaderHeight + spare / sizes.length;
-          fitStack(g.stack, g.count, columns, width, space, cardHeight, aspect);
+          fitStack(g.stack, g.count, capacity, width, space, cardHeight, aspect);
         });
       }
-    }
+    });
   });
   positionDetail();
 }
+
+const columnTracks = weights => weights.map(weight => 'minmax(0,' + weight + 'fr)').join(' ');
 
 function renderScatter(items, formatDate) {
   lanes = [];
@@ -635,10 +639,11 @@ function renderScatter(items, formatDate) {
   const valid = items.filter(card => card.coordinates);
   const invalid = items.filter(card => !card.coordinates);
   const bands = mode === 'urgency' ? M.categoryColumns(valid, mode) : [];
-  scatter = {valid, invalid, bands, formatDate, width: 0, height: 0};
+  const weights = M.categoryWeights(bands, mode);
+  scatter = {valid, invalid, bands, weights, formatDate, width: 0, height: 0};
   $('scatter-chart').toggleAttribute('data-bands', Boolean(bands.length));
   const headings = $('scatter-bands');
-  headings.style.setProperty('--band-count', bands.length);
+  headings.style.setProperty('--column-tracks', columnTracks(weights));
   headings.replaceChildren(...bands.map(category => {
     const band = node('div', 'scatter-band');
     const total = valid.filter(card => card.urgency === category).length;
@@ -687,7 +692,7 @@ function drawScatter() {
   const categoric = Boolean(scatter.bands.length);
   const maxDiameter = Math.min(80, Math.max(40, Math.min(width, height) * 0.18));
   const projection = categoric
-    ? MatrixScatter.projectUrgency(scatter.valid, scatter.bands, width, height, fitScatterToData, Math.min(34, maxDiameter))
+    ? MatrixScatter.projectUrgency(scatter.valid, scatter.bands, width, height, fitScatterToData, Math.min(34, maxDiameter), scatter.weights)
     : MatrixScatter.project(scatter.valid, width, height, fitScatterToData);
   const {marks, xTicks, yTicks} = projection;
   const format = new Intl.NumberFormat(settings.lang, {maximumFractionDigits: 3, useGrouping: false});
@@ -870,7 +875,8 @@ function render() {
   map.hidden = false;
   map.replaceChildren();
   map.className = 'matrix';
-  map.style.setProperty('--columns', Math.max(1, cols.length));
+  const weights = M.categoryWeights(cols, mode);
+  map.style.setProperty('--column-tracks', columnTracks(weights));
   const group = (row, col) => groups.get(row + '|' + col) ?? [];
   const countNode = (className, total) => {
     const badge = node('span', className, String(total));
@@ -903,7 +909,7 @@ function render() {
     heading.append(name, countNode('row-count', total));
     lane.append(heading);
     const cells = cols.map((col, j) => {
-      const cell = node('div', 'matrix-cell' + (mode === 'urgency' && j < 2 && i < 2 ? ' urgent' : ''));
+      const cell = node('div', 'matrix-cell' + (weights[j] < 1 && i < 2 ? ' urgent' : ''));
       cell.setAttribute('role', 'cell');
       const cards = orderedCards(group(row, col));
       const badge = countNode('cell-count' + (cards.length ? '' : ' sr-only'), cards.length);

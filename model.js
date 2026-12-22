@@ -79,10 +79,13 @@
   }
   function categoryColumns(items,mode) {
     if (mode!=='effort') {
-      const hasUndated = items.some(card => card.urgency === 'Sin fecha');
-      return urgency.filter(column => column !== 'Sin fecha' || hasUndated);
+      const occupied = new Set(items.map(card => card.urgency));
+      return urgency.filter(column => (column !== 'Vencidas' && column !== 'Sin fecha') || occupied.has(column));
     }
     return items.some(card=>card.effort===invalidEffort) ? [...efforts,invalidEffort] : [...efforts];
+  }
+  function categoryWeights(columns, mode) {
+    return columns.map(column => mode === 'urgency' && (column === 'Vencidas' || column === 'Hoy') ? 0.5 : 1);
   }
   function coordinateMatrix(items, mode) {
     const groups = new Map(), rowTotals = new Map(), columnTotals = new Map();
@@ -110,5 +113,5 @@
     for(const cell of groups.values()) cell.sort(sortTasks);
     return {rows,cols,groups};
   }
-  return {priorities,efforts,urgency,invalidPriority,invalidEffort,invalidCoordinates,norm,dueBucket,activeLists,tasks,matrix,compactTitle,coordinates,coordinateMatrix,categoryColumns};
+  return {priorities,efforts,urgency,invalidPriority,invalidEffort,invalidCoordinates,norm,dueBucket,activeLists,tasks,matrix,compactTitle,coordinates,coordinateMatrix,categoryColumns,categoryWeights};
 });

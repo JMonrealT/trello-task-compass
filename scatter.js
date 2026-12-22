@@ -87,18 +87,24 @@ const MatrixScatter = (() => {
     });
   }
 
-  function projectUrgency(cards, categories, width, height, fit, maxHit) {
+  function projectUrgency(cards, categories, width, height, fit, maxHit, weights) {
     const points = cards.map(card => ({card, priority: Number(card.coordinates.y)}));
     const yRange = range(points, 'priority', 9, fit);
-    const columns = categories.map(category => points
-      .filter(({card}) => card.urgency === category)
-      .map(({card, priority}) => ({
-        card, y: fraction(priority, yRange), deadline: Date.parse(card.due) || 0,
-      }))
-      .sort((a, b) => a.deadline - b.deadline || Number(a.card.coordinates.x) - Number(b.card.coordinates.x)));
-    const bandWidth = width / categories.length;
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    let offset = 0;
+    const columns = categories.map((category, index) => {
+      const column = points.filter(({card}) => card.urgency === category)
+        .map(({card, priority}) => ({
+          card, y: fraction(priority, yRange), deadline: Date.parse(card.due) || 0,
+        }))
+        .sort((a, b) => a.deadline - b.deadline || Number(a.card.coordinates.x) - Number(b.card.coordinates.x));
+      const bandWidth = width * weights[index] / totalWeight;
+      const band = {column, offset, bandWidth};
+      offset += bandWidth;
+      return band;
+    });
     const minPositions = (column, spacing) => placeInOrder(column, spacing, height, limit => limit);
-    const fits = spacing => columns.every(column => !column.length
+    const fits = spacing => columns.every(({column, bandWidth}) => !column.length
       || (minPositions(column, spacing).at(-1) + 1) * spacing <= bandWidth);
 
     const upperSpacing = maxHit + 4;
@@ -110,14 +116,14 @@ const MatrixScatter = (() => {
         if (fits(middle)) low = middle;
         else high = middle;
       }
-      spacing = low || Math.min(1, bandWidth / Math.max(1, cards.length));
+      spacing = low || Math.min(1, Math.min(...columns.map(band => band.bandWidth)) / Math.max(1, cards.length));
     }
 
     return {
       xTicks: [],
       yTicks: ticks(yRange, Math.max(2, Math.floor(height / 56)))
         .map(value => ({value, position: fraction(value, yRange)})),
-      marks: columns.flatMap((column, band) => {
+      marks: columns.flatMap(({column, offset, bandWidth}) => {
         if (!column.length) return [];
         const first = column[0].deadline, span = column.at(-1).deadline - first;
         const farLimits = minPositions([...column].reverse(), spacing).reverse();
@@ -127,7 +133,7 @@ const MatrixScatter = (() => {
           return Math.max(minimum, Math.min(time * available, available - farLimits[index]));
         });
         return column.map(({card, y}, index) => ({
-          x: (band + (positions[index] + 0.5) * spacing / bandWidth) / categories.length,
+          x: (offset + (positions[index] + 0.5) * spacing) / width,
           y, cards: [card], scale: spacing / upperSpacing,
         }));
       }),
