@@ -1,3 +1,5 @@
+<img src="docs/branding/compass.png" alt="Brújula de Trello Task Compass" width="80" height="80">
+
 # Trello Task Compass · Matriz de tareas
 
 Power-Up gratuito y de código público para explorar las tarjetas de Trello por **prioridad**, **urgencia** y **esfuerzo**. Puedes usar etiquetas de Trello o coordenadas decimales en el título. La interfaz está disponible en español e inglés.
