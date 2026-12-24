@@ -93,13 +93,16 @@ const nearPriority = [
   {...datedOnly[1], due:'2026-12-16T08:00:00Z', listIndex:0},
   {...datedOnly[0], coordinates:{y:'2',x:'10'}, due:'2026-12-15T22:00:00Z', listIndex:0},
 ];
-const urgencyPlot = scatter.projectUrgency(nearPriority, datedColumns, 650, 400, false, 56, weights);
+const urgencyPlot = scatter.projectUrgency(nearPriority, datedColumns.map(id => ({cards: nearPriority.filter(card => card.urgency === id)})), 650, 400, false, 56, weights);
 const [firstUrgent, nextUrgent, laterUrgent, today] = urgencyPlot.marks;
 assert.equal(firstUrgent.y, 8.5/9);
 assert.equal(nextUrgent.y, 8.49/9);
 assert.ok(firstUrgent.x < nextUrgent.x && nextUrgent.x < laterUrgent.x && laterUrgent.x < 1/8);
 assert.ok(today.x > 1/8 && today.x < 1/4);
-const crowded = scatter.projectUrgency(Array(20).fill(datedOnly[0]), datedColumns, 360, 240, false, 56, weights);
+const crowdedCards = Array(20).fill(datedOnly[0]);
+const crowded = scatter.projectUrgency(crowdedCards, datedColumns.map(id => ({
+  cards: id === 'Vencidas' ? crowdedCards : [],
+})), 360, 240, false, 56, weights);
 assert.equal(new Set(crowded.marks.map(mark => mark.x)).size,20);
 assert.ok(crowded.marks.every(mark => mark.y === 8.5/9 && mark.scale < 1 && mark.x < 1/8));
 const byEffort = M.coordinateMatrix(classified,'effort');
@@ -119,4 +122,19 @@ assert.deepEqual(M.coordinates('(8,0.5,B,P) Example'), {y:'8', x:'0.5', blocked:
 assert.deepEqual(M.coordinates('(8,0.5,p, b) Example'), {y:'8', x:'0.5', blocked:true, pinned:true});
 assert.equal(M.coordinates('(8,0.5,P,K) Example'), null);
 assert.equal(M.compactTitle('(8,0.5,B,P) Example'), 'Example');
+const nowForBands = new Date('2027-01-04T10:00:00+01:00');
+const days = ['2027-01-18', '2027-01-25', '2027-02-08', '2027-03-08', '2027-05-08', '2028-07-14'];
+const farCards = days.map((date, index) => ({
+  id: index, due: date + 'T12:00:00Z', urgency: 'Más adelante',
+}));
+const dayString = day => new Date(day * 86400000).toISOString().slice(0, 10);
+const farBands = M.urgencyBands(farCards, nowForBands).filter(band => band.unit);
+assert.deepEqual(farBands.slice(0, 5).map(band => [band.unit, band.amount, dayString(band.start), dayString(band.end)]), [
+  ['weeks', 1, '2027-01-18', '2027-01-25'],
+  ['weeks', 2, '2027-01-25', '2027-02-08'],
+  ['months', 1, '2027-02-08', '2027-03-08'],
+  ['months', 2, '2027-03-08', '2027-05-08'],
+  ['months', 4, '2027-05-08', '2027-09-08'],
+]);
+assert.deepEqual(farBands.flatMap(band => band.cards.map(card => card.id)), farCards.map(card => card.id));
 console.log('OK: fechas, exclusiones, etiquetas y coordenadas decimales exactas');

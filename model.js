@@ -92,6 +92,42 @@
   function categoryWeights(columns, mode) {
     return columns.map(column => mode === 'urgency' && (column === 'Vencidas' || column === 'Hoy') ? 0.5 : 1);
   }
+  function urgencyBands(cards, now) {
+    const groups = new Map(urgency.map(name => [name, []]));
+    for (const card of cards) groups.get(card.urgency).push(card);
+
+    const later = groups.get('Más adelante').map(card => ({card, day: localDay(new Date(card.due))}));
+    const bands = categoryColumns(cards, 'urgency')
+      .filter(id => id !== 'Más adelante' && id !== 'Sin fecha')
+      .map(id => ({id, cards: groups.get(id)}));
+
+    if (later.length) {
+      const today = localDay(now);
+      const weekday = new Date(today * 86400000).getUTCDay();
+      let start = today - (weekday + 6) % 7 + 14;
+      const last = later.reduce((latest, item) => Math.max(latest, item.day), start);
+      for (let index = 0; start <= last; index++) {
+        const unit = index < 2 ? 'weeks' : 'months';
+        const amount = index < 2 ? index + 1 : 2 ** (index - 2);
+        let end = start + 7 * amount;
+        if (unit === 'months') {
+          const date = new Date(start * 86400000);
+          const year = date.getUTCFullYear(), month = date.getUTCMonth() + amount;
+          const day = Math.min(date.getUTCDate(), new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+          end = Date.UTC(year, month, day) / 86400000;
+          if (!Number.isFinite(end)) end = last + 1;
+        }
+        bands.push({
+          id: 'future-' + index, start, end, unit, amount,
+          cards: later.filter(({day}) => day >= start && day < end).map(({card}) => card),
+        });
+        start = end;
+      }
+    }
+    const undated = groups.get('Sin fecha');
+    if (undated.length) bands.push({id: 'Sin fecha', cards: undated});
+    return bands;
+  }
   function coordinateMatrix(items, mode) {
     const groups = new Map(), rowTotals = new Map(), columnTotals = new Map();
     for (const card of items) {
@@ -118,5 +154,5 @@
     for(const cell of groups.values()) cell.sort(sortTasks);
     return {rows,cols,groups};
   }
-  return {priorities,efforts,urgency,invalidPriority,invalidEffort,invalidCoordinates,norm,dueBucket,activeLists,tasks,matrix,compactTitle,coordinates,coordinateMatrix,categoryColumns,categoryWeights};
+  return {priorities,efforts,urgency,invalidPriority,invalidEffort,invalidCoordinates,norm,dueBucket,activeLists,tasks,matrix,compactTitle,coordinates,coordinateMatrix,categoryColumns,categoryWeights,urgencyBands};
 });

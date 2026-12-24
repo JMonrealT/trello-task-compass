@@ -87,21 +87,18 @@ const MatrixScatter = (() => {
     });
   }
 
-  function projectUrgency(cards, categories, width, height, fit, maxHit, weights) {
-    const points = cards.map(card => ({card, priority: Number(card.coordinates.y)}));
-    const yRange = range(points, 'priority', 9, fit);
+  function projectUrgency(cards, bands, width, height, fit, maxHit, weights) {
+    const yRange = range(cards.map(card => ({priority: Number(card.coordinates.y)})), 'priority', 9, fit);
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
     let offset = 0;
-    const columns = categories.map((category, index) => {
-      const column = points.filter(({card}) => card.urgency === category)
-        .map(({card, priority}) => ({
-          card, y: fraction(priority, yRange), deadline: Date.parse(card.due) || 0,
-        }))
-        .sort((a, b) => a.deadline - b.deadline || Number(a.card.coordinates.x) - Number(b.card.coordinates.x));
+    const columns = bands.map((band, index) => {
+      const column = band.cards.map(card => ({
+        card, y: fraction(Number(card.coordinates.y), yRange), deadline: Date.parse(card.due) || 0,
+      })).sort((a, b) => a.deadline - b.deadline || Number(a.card.coordinates.x) - Number(b.card.coordinates.x));
       const bandWidth = width * weights[index] / totalWeight;
-      const band = {column, offset, bandWidth};
+      const track = {column, offset, bandWidth};
       offset += bandWidth;
-      return band;
+      return track;
     });
     const minPositions = (column, spacing) => placeInOrder(column, spacing, height, limit => limit);
     const fits = spacing => columns.every(({column, bandWidth}) => !column.length

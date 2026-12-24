@@ -29,6 +29,7 @@ let numeric = false, groupByList = false;
 let lanes = [], detail, hideTimer;
 let scatter = null, fitScatterToData = true;
 let legendPosition, legendDrag;
+const urgencyWidths = new Map();
 let showScatterLabels = false;
 let viewStorageKey, selectedListIds = null;
 
@@ -240,6 +241,9 @@ function restoreView() {
     selectedListIds = new Set(saved.listIds.filter(id => typeof id === 'string'));
   }
   if (typeof saved.search === 'string') $('search').value = saved.search;
+  for (const [id, width] of Object.entries(saved.urgencyWidths ?? {})) {
+    if (Number.isFinite(width) && width > 0) urgencyWidths.set(id, width);
+  }
   if (Number.isFinite(saved.legend?.x) && Number.isFinite(saved.legend?.y)) {
     legendPosition = {x: saved.legend.x, y: saved.legend.y};
   }
@@ -257,6 +261,7 @@ function saveView() {
       listIds: selectedListIds === null ? null : [...selectedListIds],
       search: $('search').value,
       legend: legendPosition,
+      urgencyWidths: Object.fromEntries(urgencyWidths),
     }));
   } catch { /* The matrix still works when browser storage is unavailable. */ }
 }
@@ -652,26 +657,104 @@ function fitMatrix() {
 
 const columnTracks = weights => weights.map(weight => 'minmax(0,' + weight + 'fr)').join(' ');
 
-function renderScatter(items, formatDate) {
+function urgencyBandTitle({id, unit, amount}) {
+  if (!unit) return tr(id);
+  return unit === 'weeks' ? count(amount, 'semana', 'semanas') : count(amount, 'mes', 'meses');
+}
+
+function urgencyDivider(chart, index) {
+  const divider = node('span', 'scatter-divider');
+  divider.tabIndex = 0;
+  divider.setAttribute('role', 'separator');
+  divider.setAttribute('aria-orientation', 'vertical');
+  const left = chart.bands[index], right = chart.bands[index + 1];
+  divider.setAttribute('aria-label', tr('Ajustar ancho entre franjas') + ' · '
+    + urgencyBandTitle(left) + ' / ' + urgencyBandTitle(right));
+
+  let drag, redrawPending = false;
+  const ratio = () => chart.weights[index] / (chart.weights[index] + chart.weights[index + 1]);
+  const reportWidth = () => divider.setAttribute('aria-valuenow', String(Math.round(ratio() * 100)));
+  reportWidth();
+  const pairWidth = () => $('scatter-plane').clientWidth
+    * (chart.weights[index] + chart.weights[index + 1]) / chart.weights.reduce((a, b) => a + b, 0);
+  function resize(value) {
+    const minimum = Math.min(0.4, 46 / pairWidth());
+    const total = chart.weights[index] + chart.weights[index + 1];
+    const share = Math.max(minimum, Math.min(1 - minimum, value));
+    chart.weights[index] = total * share;
+    chart.weights[index + 1] = total * (1 - share);
+    urgencyWidths.set(left.id, chart.weights[index]);
+    urgencyWidths.set(right.id, chart.weights[index + 1]);
+    reportWidth();
+    if (redrawPending) return;
+    redrawPending = true;
+    requestAnimationFrame(() => {
+      redrawPending = false;
+      if (scatter !== chart) return;
+      $('scatter-bands').style.setProperty('--column-tracks', columnTracks(chart.weights));
+      chart.width = 0;
+      drawScatter();
+    });
+  }
+  divider.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = {x: event.clientX, ratio: ratio(), width: pairWidth()};
+    divider.setPointerCapture(event.pointerId);
+  });
+  divider.addEventListener('pointermove', event => {
+    if (drag && divider.hasPointerCapture(event.pointerId)) {
+      resize(drag.ratio + (event.clientX - drag.x) / drag.width);
+    }
+  });
+  divider.addEventListener('lostpointercapture', () => {
+    drag = undefined;
+    saveView();
+  });
+  divider.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    resize(ratio() + (event.key === 'ArrowLeft' ? -16 : 16) / pairWidth());
+    saveView();
+  });
+  return divider;
+}
+
+function renderScatter(items, formatDate, now) {
   lanes = [];
   $('matrix').hidden = true;
   $('scatter-chart').hidden = false;
   const valid = items.filter(card => card.coordinates);
   const invalid = items.filter(card => !card.coordinates);
-  const bands = mode === 'urgency' ? M.categoryColumns(valid, mode) : [];
-  const weights = M.categoryWeights(bands, mode);
+  const bands = mode === 'urgency' ? M.urgencyBands(valid, now) : [];
+  const defaultWeights = M.categoryWeights(bands.map(band => band.id), mode);
+  const weights = bands.map(({id}, index) => urgencyWidths.get(id) ?? defaultWeights[index]);
   scatter = {valid, invalid, bands, weights, formatDate, width: 0, height: 0};
   $('scatter-chart').toggleAttribute('data-bands', Boolean(bands.length));
+  $('scatter-plane').style.setProperty('--scatter-min-width', (bands.length * 76) + 'px');
+  const rangeFormat = new Intl.DateTimeFormat(settings.lang, {timeZone: 'UTC', day: 'numeric', month: 'numeric'});
+  const rangeWithYear = new Intl.DateTimeFormat(settings.lang, {
+    timeZone: 'UTC', day: 'numeric', month: 'numeric', year: '2-digit',
+  });
   const headings = $('scatter-bands');
   headings.style.setProperty('--column-tracks', columnTracks(weights));
-  headings.replaceChildren(...bands.map(category => {
+  headings.replaceChildren(...bands.map((config, index) => {
     const band = node('div', 'scatter-band');
-    const total = valid.filter(card => card.urgency === category).length;
-    const label = node('span', 'scatter-band-label', tr(category));
-    const badge = node('span', 'column-count', String(total));
-    badge.setAttribute('aria-label', count(total, 'tarjeta', 'tarjetas'));
+    band.dataset.band = config.id;
+    const label = node('span', 'scatter-band-label', urgencyBandTitle(config));
+    if (config.unit) {
+      const firstDay = new Date(config.start * 86400000);
+      const lastDay = new Date((config.end - 1) * 86400000);
+      const formatter = firstDay.getUTCFullYear() === now.getUTCFullYear()
+        && lastDay.getUTCFullYear() === now.getUTCFullYear() ? rangeFormat : rangeWithYear;
+      const from = formatter.format(firstDay);
+      const to = formatter.format(lastDay);
+      label.append(node('span', 'scatter-band-dates', from + ' – ' + to));
+    }
+    const badge = node('span', 'column-count', String(config.cards.length));
+    badge.setAttribute('aria-label', count(config.cards.length, 'tarjeta', 'tarjetas'));
     label.append(badge);
     band.append(label);
+    if (index < bands.length - 1) band.append(urgencyDivider(scatter, index));
     return band;
   }));
   $('scatter-empty').hidden = Boolean(valid.length);
@@ -845,7 +928,8 @@ function render() {
   $('subtitle').textContent = tr(mode === 'effort' ? 'Prioridad × esfuerzo' : 'Prioridad × urgencia');
 
   const search = M.norm($('search').value);
-  const items = M.tasks(cards, lists, new Date(), settings)
+  const now = new Date();
+  const items = M.tasks(cards, lists, now, settings)
     .filter(card => selection.has(card.listId) && M.norm(card.name).includes(search));
   for (const card of items) card.coordinates = M.coordinates(card.name);
   if (numeric) {
@@ -884,7 +968,7 @@ function render() {
     timeZone, day: 'numeric', month: 'short', year: 'numeric',
   });
   if (numeric) {
-    renderScatter(items, formatDate);
+    renderScatter(items, formatDate, now);
     return;
   }
 

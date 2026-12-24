@@ -453,6 +453,37 @@ async function serve(context, sdkBody) {
     await scatterDense.locator('#scatter-points > *').first().waitFor();
     const totalMarks = await scatterDense.locator('#scatter-points .task').count();
     assert.equal(totalMarks,80);
+    await scatterDense.clock.setFixedTime(new Date('2027-01-04T10:00:00+01:00'));
+    await scatterDense.evaluate(() => {
+      const fixture = cards[0];
+      const dates = ['2027-01-18', '2027-01-25', '2027-02-08', '2027-03-08', '2027-05-08', '2028-07-14'];
+      cards = dates.map((date, i) => ({
+        ...fixture, id:'deadline' + i, name:'(8,' + i + ') Plazo ' + i,
+        due:date + 'T12:00:00Z',
+      }));
+      render();
+    });
+    await scatterDense.getByRole('button', {name:'Urgencia', exact:true}).click();
+    const progressive = scatterDense.locator('[data-band^="future-"]');
+    assert.deepEqual((await progressive.locator('.scatter-band-label').evaluateAll(nodes => nodes.map(n => n.innerText)))
+      .slice(0, 5).map(label => label.split('\n')[0]), ['1 semana', '2 semanas', '1 mes', '2 meses', '4 meses']);
+    assert.equal(await scatterDense.locator('#scatter-points .task').count(), 6);
+    const firstFuture = progressive.first();
+    const divider = firstFuture.getByRole('separator');
+    const beforeDrag = await firstFuture.boundingBox();
+    const dividerBox = await divider.boundingBox();
+    await scatterDense.mouse.move(dividerBox.x + dividerBox.width / 2, dividerBox.y + 10);
+    await scatterDense.mouse.down();
+    await scatterDense.mouse.move(dividerBox.x + dividerBox.width / 2 + 38, dividerBox.y + 10, {steps: 4});
+    await scatterDense.mouse.up();
+    await scatterDense.waitForFunction(width => document.querySelector('[data-band="future-0"]').offsetWidth > width + 15, beforeDrag.width);
+    const expandedWidth = (await firstFuture.boundingBox()).width;
+    await divider.press('ArrowLeft');
+    await scatterDense.waitForFunction(width => document.querySelector('[data-band="future-0"]').offsetWidth < width - 8, expandedWidth);
+    const afterDrag = await firstFuture.boundingBox();
+    const marker = await scatterDense.getByRole('button', {name:/Plazo 0/}).boundingBox();
+    assert.ok(marker.x + marker.width / 2 > afterDrag.x && marker.x + marker.width / 2 < afterDrag.x + afterDrag.width);
+    assert.equal(await scatterDense.locator('#scatter-points .task').count(), 6);
     await scatterDense.close();
     await page.getByRole('button', {name: 'Etiquetas', exact: true}).click();
     assert.equal(await page.getByRole('button', {name: 'Esfuerzo'}).getAttribute('aria-pressed'), 'true');
@@ -522,7 +553,7 @@ async function serve(context, sdkBody) {
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
     assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=fixed-deadlines', title: 'Task matrix', fullscreen: true});
+    assert.deepEqual(result.modal, {url: './matrix.html?view=deadline-bands', title: 'Task matrix', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
     assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
 
