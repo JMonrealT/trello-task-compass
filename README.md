@@ -6,6 +6,28 @@ Power-Up gratuito y de código público para explorar las tarjetas de Trello por
 
 Las demos usan tarjetas ficticias y funcionan sin cuenta de Trello. La instalación en un tablero se realiza desde el administrador de Power-Ups del espacio de trabajo.
 
+## Capturas
+
+Las tres vistas muestran la demo en español con tarjetas ficticias. Abre cualquiera de las demos de arriba para probar los controles.
+
+### Etiquetas · Urgencia
+
+La cuadrícula cruza prioridad y vencimiento, con recuentos por fila, columna y celda.
+
+![Cuadrícula de prioridad y urgencia con recuentos, puntos de distinto tamaño y una tarjeta con chincheta.](docs/capturas/matriz-etiquetas.webp)
+
+### Código · Urgencia
+
+El eje vertical usa la prioridad del título. Las franjas agrupan los puntos por vencimiento, con los recuadros activados y los colores de lista en la leyenda.
+
+![Gráfico de urgencia con recuadros visibles, leyenda por listas y una tarea con fecha límite fija marcada con chincheta.](docs/capturas/codigo-urgencia.webp)
+
+### Código · Esfuerzo
+
+El eje horizontal muestra el esfuerzo en escala logarítmica. Al pulsar un punto se abre su ficha, que en este ejemplo muestra una fecha límite fija.
+
+![Gráfico de esfuerzo con la ficha de Preparar entrega técnica abierta y el estado Fecha límite fija · No posponer.](docs/capturas/codigo-esfuerzo.webp)
+
 ## Uso en el tablero
 
 1. Abre **Matriz** en la barra superior del tablero.
