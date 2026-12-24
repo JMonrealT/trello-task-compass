@@ -211,7 +211,7 @@ function demoData() {
     ['Valorar un curso', 'Evaluate a course', 5, 3, 0, due(30)],
     ['Tarjeta excluida', 'Excluded card', 7, 0, 1, due(-1)],
   ];
-  const codes = ['(8.5,120.25) ', '(9,400) ', '(8.5,120.25) ', '(6,52) ', '(6,400) ',
+  const codes = ['(8.5,120.25) ', '(9,400,P) ', '(8.5,120.25) ', '(6,52) ', '(6,400) ',
     '(4.75,52,B) ', '(4.75,120.25) ', '(2,0) ', '(2,52) '];
   return [lists, samples.map(([es, en, list, priority, effort, due], i) => ({
     id: 'c' + i, name: (codes[i] ?? '') + (settings.lang === 'en' ? en : es), idList: 'l' + list,
@@ -416,6 +416,13 @@ function splitByList(cards) {
   return [...groups.values()];
 }
 
+function cardStatuses(card) {
+  const statuses = [];
+  if (card.coordinates?.blocked) statuses.push(tr('Bloqueada'));
+  if (card.coordinates?.pinned) statuses.push(tr('Fecha límite fija · No posponer'));
+  return statuses;
+}
+
 function showDetail(anchor, card, formatDate, pinned, group = null, groupName = null) {
   clearTimeout(hideTimer);
   if (detail?.pinned && !pinned) return;
@@ -441,8 +448,9 @@ function showDetail(anchor, card, formatDate, pinned, group = null, groupName = 
     for (const [label, value] of [
       ['Lista', card.list], ['Prioridad', priority], ['Vencimiento', deadline], ['Esfuerzo', effort],
     ]) fields.append(node('dt', '', tr(label)), node('dd', '', value));
-    if (card.coordinates?.blocked) {
-      fields.append(node('dt', '', tr('Estado')), node('dd', '', tr('Bloqueada')));
+    const statuses = cardStatuses(card);
+    if (statuses.length) {
+      fields.append(node('dt', '', tr('Estado')), node('dd', '', statuses.join(' / ')));
     }
     body.replaceChildren(fields);
   } else {
@@ -477,10 +485,13 @@ function cardButton(card, formatDate) {
   button.setAttribute('aria-label', card.name);
   button.setAttribute('aria-controls', 'card-detail');
   button.setAttribute('aria-expanded', 'false');
-  const description = [];
-  if (card.coordinates?.blocked) {
-    button.setAttribute('data-blocked', '');
-    description.push(tr('Bloqueada'));
+  const description = cardStatuses(card);
+  button.toggleAttribute('data-blocked', Boolean(card.coordinates?.blocked));
+  if (card.coordinates?.pinned) {
+    button.setAttribute('data-pinned', '');
+    const pin = node('span', 'task-pin', '📌');
+    pin.setAttribute('aria-hidden', 'true');
+    button.append(pin);
   }
   const priority = numeric
     ? card.coordinates && numericPriority(card.coordinates.y)
@@ -731,8 +742,8 @@ function drawScatter() {
     label.append(control.querySelector('.task-name'), node('span', 'scatter-task-meta', deadline));
     const line = node('span', 'scatter-label-line');
     line.toggleAttribute('data-blocked', Boolean(card.coordinates.blocked));
-    const status = card.coordinates.blocked ? tr('Bloqueada') + ' · ' : '';
-    control.setAttribute('aria-description', status + tr('Vencimiento') + ': ' + deadline);
+    const description = [...cardStatuses(card), tr('Vencimiento') + ': ' + deadline];
+    control.setAttribute('aria-description', description.join(' · '));
     control.append(label);
     scatter.anchors.push({x, y, radius: hit / 2, control, label, line});
     return control;

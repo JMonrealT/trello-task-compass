@@ -2,13 +2,13 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matriz de tareas</title>
-<link rel="stylesheet" href="./matrix.css?v=blocked-cards">
+<link rel="stylesheet" href="./matrix.css?v=fixed-deadlines">
 <script src="https://p.trellocdn.com/power-up.min.js" defer></script>
-<script src="./locale.js?v=blocked-cards" defer></script>
-<script src="./model.js?v=blocked-cards" defer></script>
+<script src="./locale.js?v=fixed-deadlines" defer></script>
+<script src="./model.js?v=fixed-deadlines" defer></script>
 <script src="./scatter.js?v=urgency-widths" defer></script>
 <script src="./trello-data.js?v=board-counts" defer></script>
-<script src="./matrix.js?v=blocked-cards" defer></script>
+<script src="./matrix.js?v=fixed-deadlines" defer></script>
 </head><body>
 <header class="toolbar">
   <div class="heading"><h1 data-text>Matriz de tareas</h1><p id="subtitle">Prioridad × urgencia</p></div>
@@ -17,7 +17,7 @@
       <button id="labels-mode" aria-pressed="true" type="button" data-text>Etiquetas</button>
       <div id="code-control" class="code-control">
         <button id="coordinates-mode" aria-pressed="false" aria-describedby="coordinate-help" type="button" data-text>Código</button>
-        <p id="coordinate-help" class="coordinate-help" role="tooltip" data-text>Usa (prioridad,esfuerzo) al principio del título. La prioridad va de 0 a 9 y el esfuerzo de 0 a 999. Usa punto para los decimales. Ejemplo: (8.5,120.25) Preparar informe. Añade ,B si está bloqueada: (8.5,120.25,B).</p>
+        <p id="coordinate-help" class="coordinate-help" role="tooltip" data-text>Usa (prioridad,esfuerzo) al principio del título. La prioridad va de 0 a 9 y el esfuerzo de 0 a 999. Usa punto para los decimales. Ejemplo: (8.5,120.25) Preparar informe. Añade ,B si está bloqueada: (8.5,120.25,B). Añade ,P para una fecha límite fija que no debe posponerse. Puedes combinar las marcas, como en (8.5,120.25,B,P).</p>
       </div>
     </div>
     <div id="axis" class="segmented" role="group" aria-label="Eje horizontal">

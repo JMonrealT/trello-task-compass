@@ -106,6 +106,8 @@ async function serve(context, sdkBody) {
     await page.goto(site + '/matrix.html?demo=1');
     await page.locator('.task').first().waitFor();
     assert.equal(await page.locator('.task').count(), 10);
+    const fixedCard = page.getByRole('button', {name:/Preparar entrega técnica/});
+    assert.ok(await fixedCard.locator('.task-pin').isVisible());
     const blockedCard = page.getByRole('button', {name:/Revisar documentación/});
     assert.equal(await blockedCard.evaluate(card => getComputedStyle(card).opacity), '0.52');
 
@@ -273,6 +275,11 @@ async function serve(context, sdkBody) {
       const plane = node.closest('.scatter-plane').getBoundingClientRect();
       return {x:(box.x + box.width/2 - plane.x)/plane.width, y:(plane.bottom - box.y - box.height/2)/plane.height};
     });
+    assert.equal(await point.locator('.task-pin').innerText(), '📌');
+    assert.match(await point.getAttribute('aria-description'), /^Fecha límite fija · No posponer/);
+    await point.hover();
+    await page.locator('#detail-body').getByText('Fecha límite fija · No posponer', {exact:true}).waitFor();
+    await page.getByRole('searchbox').hover();
     const fitScale = page.getByRole('button',{name:'Ajustar a los datos'});
     assert.ok(await page.locator('.toolbar #scatter-fit').isVisible());
     const legend = page.locator('#scatter-plane #scatter-key');
@@ -515,7 +522,7 @@ async function serve(context, sdkBody) {
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
     assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=blocked-cards', title: 'Task matrix', fullscreen: true});
+    assert.deepEqual(result.modal, {url: './matrix.html?view=fixed-deadlines', title: 'Task matrix', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
     assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
 

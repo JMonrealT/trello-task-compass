@@ -36,9 +36,11 @@ Escribe `(prioridad,esfuerzo)` al comienzo del título. La prioridad admite valo
 | --- | --- |
 | `(8.5,120.25) Preparar informe` | Prioridad 8.5 y esfuerzo 120.25 |
 | `(8.5,120.25,B) Preparar informe` | Mismas coordenadas, con estado **Bloqueada** |
+| `(8.5,120.25,P) Preparar informe` | Fecha límite fija, señalada con 📌 |
+| `(8.5,120.25,B,P) Preparar informe` | Tarea bloqueada con fecha límite fija |
 | `Preparar informe` | Disponible en **Sin código válido** |
 
-El sufijo opcional `,B` hace que el punto y su recuadro se vean atenuados. La ficha muestra el estado **Bloqueada**. Quita el sufijo del título para desbloquear la tarjeta.
+El sufijo opcional `,B` hace que el punto y su recuadro se vean atenuados. La ficha muestra el estado **Bloqueada**. Quita `,B` del título para desbloquear la tarjeta. Añade `,P` si el vencimiento de Trello es una fecha límite que no debe posponerse. La chincheta indica la prioridad de respetar esa fecha y la ficha muestra **Fecha límite fija · No posponer**.
 
 - **Urgencia** mantiene la prioridad en un eje vertical continuo. Cada tarjeta ocupa la franja de su vencimiento y se ordena de izquierda a derecha por fecha límite dentro de ella. El área del punto aumenta con el esfuerzo indicado en el título.
 - **Esfuerzo** usa una escala horizontal `log₁₀(1 + esfuerzo)`, que admite el cero, y un eje vertical lineal de prioridad. El tamaño del punto aumenta con la urgencia. Las tarjetas con coordenadas idénticas se muestran como puntos individuales alrededor de su posición compartida.

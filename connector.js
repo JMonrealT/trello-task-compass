@@ -11,7 +11,7 @@ window.TrelloPowerUp.initialize({
       icon,
       callback: function (t) {
         return t.modal({
-          url: './matrix.html?view=blocked-cards',
+          url: './matrix.html?view=fixed-deadlines',
           title: MatrixLocale.translate(lang, 'Matriz de tareas'),
           fullscreen: true
         });
