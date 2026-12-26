@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const demo = query.get('demo') === '1';
 const settingsKey = 'matrixSettings';
+const viewKey = 'matrixView';
 const demoColorsKey = 'trello-task-matrix-demo-list-colors';
 const {apiKeyStorage, validKey} = MatrixTrelloData;
 const validColor = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
@@ -31,7 +32,8 @@ let scatter = null, fitScatterToData = true;
 let legendPosition, legendDrag;
 const urgencyWidths = new Map();
 let showScatterLabels = false;
-let viewStorageKey, selectedListIds = null;
+let selectedListIds = null, viewWritable = false, viewTimer;
+let viewWrites = Promise.resolve();
 
 const tr = text => MatrixLocale.translate(settings.lang, text);
 const count = (n, singular, plural) => n + ' ' + tr(n === 1 ? singular : plural);
@@ -99,7 +101,8 @@ function localize() {
   compactDateFormat = new Intl.DateTimeFormat(settings.lang, {
     timeZone, day: 'numeric', month: 'numeric',
   });
-  document.title = tr('Matriz de tareas');
+  document.title = 'Task Compass';
+  for (const link of document.querySelectorAll('.privacy-link')) link.hash = settings.lang;
   for (const [element, text] of staticText) element.textContent = tr(text);
   $('axis').setAttribute('aria-label', tr('Eje horizontal'));
   $('classification').setAttribute('aria-label', tr('Modo de clasificación'));
@@ -220,51 +223,90 @@ function demoData() {
   }))];
 }
 
-function restoreView() {
-  let saved;
+async function restoreView() {
+  let saved, legacyKey, legacyValue;
   try {
     const {board, member} = t.getContext?.() ?? {};
     if (!board || !member) return;
-    viewStorageKey = 'trello-task-matrix-view:' + board + ':' + member;
-    saved = JSON.parse(localStorage.getItem(viewStorageKey));
+    saved = await t.get('board', 'private', viewKey);
+    viewWritable = true;
+    legacyKey = 'trello-task-matrix-view:' + board + ':' + member;
   } catch {
+    // Don't overwrite an existing view if Trello couldn't read it.
     return;
   }
-  if (!saved) return;
+  const migrate = saved == null;
+  try {
+    legacyValue = localStorage.getItem(legacyKey);
+    if (migrate && legacyValue) saved = JSON.parse(legacyValue);
+  } catch { /* Browser storage is only needed for older installations. */ }
+  if (!saved || !['urgency', 'effort'].includes(saved.axis)) return;
 
-  if (saved.axis === 'urgency' || saved.axis === 'effort') setMode(saved.axis);
+  setMode(saved.axis);
   setClassification(saved.numeric === true);
   if (typeof saved.groupByList === 'boolean') setGrouping(saved.groupByList);
   fitScatterToData = saved.fitToData !== false;
   setScatterLabels(saved.showCards === true);
   if (Array.isArray(saved.listIds)) {
-    selectedListIds = new Set(saved.listIds.filter(id => typeof id === 'string'));
+    selectedListIds = new Set(saved.listIds.filter(id => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id)));
   }
-  if (typeof saved.search === 'string') $('search').value = saved.search;
   for (const [id, width] of Object.entries(saved.urgencyWidths ?? {})) {
-    if (Number.isFinite(width) && width > 0) urgencyWidths.set(id, width);
+    if ((M.urgency.includes(id) || /^future-[0-9]+$/.test(id)) && Number.isFinite(width) && width > 0) {
+      urgencyWidths.set(id, width);
+    }
   }
   if (Number.isFinite(saved.legend?.x) && Number.isFinite(saved.legend?.y)) {
     legendPosition = {x: saved.legend.x, y: saved.legend.y};
   }
+
+  // An existing private view takes precedence over a stale browser copy.
+  // Never send the old search string to Trello or remove an unsaved migration.
+  if (legacyValue && (!migrate || await writeView())) {
+    try {
+      if (localStorage.getItem(legacyKey) === legacyValue) localStorage.removeItem(legacyKey);
+    } catch { /* Retry cleanup next time. */ }
+  }
+}
+
+async function writeView() {
+  const view = {
+    axis: mode,
+    numeric,
+    groupByList,
+    fitToData: fitScatterToData,
+    showCards: showScatterLabels,
+    listIds: selectedListIds === null ? null : [...selectedListIds],
+    legend: legendPosition,
+    urgencyWidths: Object.fromEntries(urgencyWidths),
+  };
+  // The quota is shared by all private keys on this board. Keep the last
+  // complete view if the new one won't fit, instead of truncating filters.
+  if (JSON.stringify({[settingsKey]: settings, [viewKey]: view}).length > 4096) return false;
+  try {
+    await t.set('board', 'private', viewKey, view);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function flushView() {
+  if (viewTimer === undefined) return;
+  clearTimeout(viewTimer);
+  viewTimer = undefined;
+  viewWrites = viewWrites.then(writeView);
 }
 
 function saveView() {
-  if (!viewStorageKey || !loaded) return;
-  try {
-    localStorage.setItem(viewStorageKey, JSON.stringify({
-      axis: mode,
-      numeric,
-      groupByList,
-      fitToData: fitScatterToData,
-      showCards: showScatterLabels,
-      listIds: selectedListIds === null ? null : [...selectedListIds],
-      search: $('search').value,
-      legend: legendPosition,
-      urgencyWidths: Object.fromEntries(urgencyWidths),
-    }));
-  } catch { /* The matrix still works when browser storage is unavailable. */ }
+  if (!viewWritable || !loaded) return;
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(flushView, 200);
 }
+
+window.addEventListener('pagehide', flushView);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushView();
+});
 
 function saveListSelection() {
   selectedListIds = selection.size === lists.length ? null : new Set(selection);
@@ -322,7 +364,8 @@ function showAccessPrompt() {
   $('trello-access').hidden = false;
   $('trello-key-form').hidden = Boolean(apiKey);
   $('trello-authorize').hidden = !apiKey;
-  $('trello-replace-key').hidden = !apiKey;
+  $('trello-replace-key').hidden = !apiKey || Boolean(MatrixTrelloData.connectorKey);
+  if (MatrixTrelloData.connectorKey) $('trello-access').open = true;
 }
 
 function saveApiKey(event) {
@@ -1080,14 +1123,15 @@ async function load() {
             localize();
           }
         }
-        restoreView();
+        await restoreView();
       }
       boardLists = await MatrixTrelloData.boardLists(t);
       active = M.activeLists(boardLists, settings.hidden);
       $('trello-access').hidden = true;
-      const token = active.length ? await restApi?.getToken() : null;
+      const token = await restApi?.getToken();
+      $('trello-connection').hidden = !token;
       boardCards = [];
-      if (active.length && !token) {
+      if (!token && (active.length || MatrixTrelloData.connectorKey)) {
         showAccessPrompt();
         notice('Configura el acceso de solo lectura para ver las tarjetas de las listas permitidas.');
       } else {
@@ -1101,7 +1145,10 @@ async function load() {
     lists = active;
     defaultListColors = new Map(M.activeLists(boardLists).map((list, index) => [list.id, defaultListColor(index)]));
     cards = boardCards;
-    if (!loaded) updateSettingsForm();
+    if (!loaded) {
+      updateSettingsForm();
+      if (!demo && query.get('settings') === '1') $('settings').open = true;
+    }
     updateListColorFields();
     loaded = true;
     updateLists();
@@ -1110,6 +1157,7 @@ async function load() {
     if (!demo && error.status === 401) {
       // The SDK reuses a stored token during authorization, even after Trello rejects it.
       await restApi.clearToken().catch(() => undefined);
+      $('trello-connection').hidden = true;
     }
     if (!demo && (error.status === 401 || error.status === 403)) showAccessPrompt();
     cards = [];
@@ -1202,11 +1250,19 @@ codeButton.addEventListener('blur', () => {
 });
 $('all').addEventListener('click', () => selectAll(true));
 $('none').addEventListener('click', () => selectAll(false));
-$('search').addEventListener('input', () => {
-  saveView();
-  render();
-});
+$('search').addEventListener('input', () => render());
 $('refresh').addEventListener('click', load);
+$('disconnect').addEventListener('click', async () => {
+  if (!restApi) return;
+  $('disconnect').disabled = true;
+  try {
+    await restApi.clearToken();
+    location.reload();
+  } catch {
+    $('disconnect').disabled = false;
+    $('settings-status').textContent = tr('No se pudo desconectar. Revisa los permisos en tu cuenta de Trello.');
+  }
+});
 $('trello-key-form').addEventListener('submit', saveApiKey);
 $('trello-authorize').addEventListener('click', authorizeReading);
 $('trello-replace-key').addEventListener('click', () => {

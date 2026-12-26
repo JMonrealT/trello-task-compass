@@ -1,4 +1,4 @@
-# Cómo contribuir a Trello Task Compass
+# Cómo contribuir a Task Compass
 
 Puedes comunicar fallos, proponer mejoras, corregir la documentación o aportar código y traducciones. Los cambios se revisan mediante [pull requests](https://github.com/JMonrealT/trello-task-compass/pulls).
 
@@ -21,7 +21,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 Para ejecutar la prueba del modelo necesitas Node.js. La prueba de navegador usa Playwright y Chromium:
 
 ```sh
-node --test tests/model.test.cjs
+node --test tests/model.test.cjs tests/directory.test.cjs
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node tests/browser.test.cjs

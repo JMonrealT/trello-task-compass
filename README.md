@@ -1,12 +1,12 @@
-<img src="docs/branding/compass.png" alt="Brújula de Trello Task Compass" width="80" height="80">
+<img src="docs/branding/compass.png" alt="Brújula de Task Compass" width="80" height="80">
 
-# Trello Task Compass · Matriz de tareas
+# Task Compass
 
 Power-Up gratuito y de código público para explorar las tarjetas de Trello por **prioridad**, **urgencia** y **esfuerzo**. Puedes usar etiquetas de Trello o coordenadas decimales en el título. La interfaz está disponible en español e inglés.
 
 [Demo en español](https://jmonrealt.github.io/trello-task-compass/matrix.html?demo=1&lang=es) · [Demo en inglés](https://jmonrealt.github.io/trello-task-compass/matrix.html?demo=1&lang=en) · [Guía de contribución](CONTRIBUTING.md) · [Licencia](LICENSE)
 
-Las demos usan tarjetas ficticias y funcionan sin cuenta de Trello. La instalación en un tablero se realiza desde el administrador de Power-Ups del espacio de trabajo.
+Las demos usan tarjetas ficticias y funcionan sin cuenta de Trello. En un tablero que tenga disponible el Power-Up, busca **Task Compass** en **Power-Ups → Añadir Power-Ups**. [Política de privacidad · Privacy policy](https://jmonrealt.github.io/trello-task-compass/privacy.html)
 
 ## Capturas
 
@@ -32,12 +32,12 @@ El eje horizontal muestra el esfuerzo en escala logarítmica. Al pulsar un punto
 
 ## Uso en el tablero
 
-1. Abre **Matriz** en la barra superior del tablero.
+1. Abre **Task Compass** en la barra superior del tablero. En el primer uso pulsa **Autorizar solo lectura** y confirma el permiso en Trello.
 2. Elige **Etiquetas** o **Código**. La prioridad va en el eje vertical. Usa **Urgencia** o **Esfuerzo** para el eje horizontal.
 3. Usa **Todas las listas** para seleccionar varias listas y **Buscar tarjeta** para filtrar por título. Los recuentos se ajustan a las tarjetas visibles.
-4. Pasa el puntero sobre un punto para ver su ficha. Pulsa el punto o su etiqueta para fijar la ficha y acceder al editor de Trello en otra pestaña. Pulsa **Actualizar** en Matriz para volver a consultar las tarjetas tras editar.
+4. Pasa el puntero sobre un punto para ver su ficha. Pulsa el punto o su etiqueta para fijar la ficha y acceder al editor de Trello en otra pestaña. Pulsa **Actualizar** en Task Compass para volver a consultar las tarjetas tras editar.
 
-Matriz guarda la última vista en el mismo navegador para cada usuario y tablero. Recuerda el modo, el eje, el filtro de listas, la búsqueda, la agrupación, la visibilidad de los recuadros, el ajuste de escala y la posición de la leyenda. El idioma, las etiquetas personalizadas, las exclusiones adicionales y los colores se guardan desde **Configuración** como datos privados del Power-Up para ese usuario y tablero.
+Task Compass guarda la última vista en los datos privados de Trello para cada usuario y tablero. El texto de búsqueda solo dura mientras la matriz está abierta. La vista recuerda el modo, el eje, el filtro de listas, la agrupación, la visibilidad de los recuadros, el ajuste de escala y la posición de la leyenda. El idioma, las etiquetas personalizadas, las exclusiones adicionales y los colores se guardan desde **Configuración** como datos privados del Power-Up para ese usuario y tablero.
 
 ### Modo Etiquetas
 
@@ -78,12 +78,14 @@ El Power-Up omite tarjetas archivadas o marcadas como completadas. Excluye las l
 
 El botón opcional **Panel de control** abre una barra que resume vencidas, hoy, esta semana, prioritarias y sin fecha. Los recuentos se actualizan cada 90 segundos mientras la barra está visible y también se pueden actualizar manualmente. El parámetro `?panel=hidden` en la URL del conector oculta este botón.
 
-## Instalación en tu espacio de trabajo
+## Registro de una instalación personalizada
+
+Estos pasos son para quien mantiene una instalación propia. Los usuarios de un Power-Up ya configurado solo necesitan activarlo en su tablero y autorizar la lectura.
 
 1. Publica el repositorio o un fork mediante GitHub Pages desde la rama principal y la carpeta raíz. Comprueba que `index.html` se sirve por HTTPS.
 2. Crea un Power-Up en el [administrador de Trello](https://trello.com/apps/admin), selecciona el espacio de trabajo y usa la URL HTTPS completa de `index.html` como **Iframe Connector URL**. Para usar el alojamiento de este repositorio, la dirección es `https://jmonrealt.github.io/trello-task-compass/index.html`.
-3. Habilita **board-buttons**. En **Trello Auth**, obtén la clave pública de API de tu Power-Up y registra el origen HTTPS del alojamiento entre los permitidos. El origen incluye el protocolo y el dominio, por ejemplo `https://jmonrealt.github.io`.
-4. En un tablero de ese espacio, abre **Power-Ups → Añadir Power-Ups → Personalizar** (*Custom*) y activa el Power-Up con el nombre que le diste al registrarlo. Abre **Matriz**, introduce la clave pública de la aplicación en **Acceso de lectura a Trello** y pulsa **Autorizar solo lectura**. Confirma el permiso en Trello.
+3. Habilita **board-buttons**, **authorization-status**, **show-authorization** y **show-settings**. En **Trello Auth**, registra como origen permitido el protocolo y dominio de tu alojamiento. Añade el identificador público del Power-Up a la URL del conector, por ejemplo `index.html?appKey=CLAVE_PUBLICA&panel=hidden`. Usa exclusivamente la [clave pública de la aplicación](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/). Nunca incluyas secretos ni tokens de usuario.
+4. En un tablero de ese espacio, abre **Power-Ups → Añadir Power-Ups → Personalizar** (*Custom*) y activa el Power-Up con el nombre que le diste al registrarlo. Abre **Task Compass** y pulsa **Autorizar solo lectura**. Las instalaciones anteriores sin identificador en el conector conservan el formulario manual de clave pública.
 5. Comprueba el cambio de eje, el filtro por listas y la apertura de una tarjeta. Si Trello vuelve a solicitar autorización, abre el apartado de acceso y revisa que la clave corresponda a esa instalación.
 
 El registro habilita el Power-Up en los tableros del espacio elegido. Para aparecer en el directorio público hay que [solicitar la revisión de Trello](https://developer.atlassian.com/cloud/trello/guides/power-ups/submitting-your-power-up/). El campo **Author** de [Basic Information](https://developer.atlassian.com/cloud/trello/guides/power-ups/managing-apps/) determina la autoría que Trello muestra en la ficha y al autorizar el acceso.
@@ -91,7 +93,8 @@ El registro habilita el Power-Up en los tableros del espacio elegido. Para apare
 ## Privacidad y almacenamiento
 
 - El SDK de Trello proporciona los nombres e identificadores de las listas. El Power-Up aplica las exclusiones a esos metadatos antes de pedir tarjetas. Luego hace consultas `GET` por lista permitida con los campos que necesita. La búsqueda y el selector de listas filtran la vista en el navegador.
-- La clave pública y las preferencias de la vista, incluido el texto de búsqueda, se guardan en el almacenamiento local del navegador. Los títulos, etiquetas y fechas recibidos se procesan en memoria.
+- Las tarjetas y la búsqueda se procesan en memoria. Al abrir cada tablero, se migra la vista local antigua del usuario a los datos privados del Power-Up sin enviar el texto buscado. Si Trello rechaza la migración se conserva la copia anterior. El navegador puede conservar la clave pública de una instalación anterior y los colores de la demo.
+- **Configuración → Desconectar Task Compass** elimina el token guardado por el SDK. Para revocar el permiso en Trello, abre [Aplicaciones en tu cuenta](https://trello.com/u/my/account) y revoca Task Compass. [Más información sobre privacidad](https://jmonrealt.github.io/trello-task-compass/privacy.html#es).
 - El SDK guarda el token de lectura como dato privado del Power-Up. Se solicita sin caducidad y puedes revocarlo desde Trello. El token viaja en la cabecera de autorización al llamar a la API de Trello. El permiso de lectura que concede Trello tiene un alcance más amplio que las consultas por lista que realiza Matriz.
 - Matriz y la barra de recuentos consultan las tarjetas en modo de solo lectura. Las ediciones se realizan desde el editor de Trello que abre el usuario.
 
@@ -105,6 +108,6 @@ El proyecto se sirve como HTML, CSS y JavaScript estáticos. El conector registr
 
 El material del proyecto se publica bajo **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**. La licencia permite compartir y adaptar el material con atribución y para fines no comerciales. Si distribuyes una adaptación, indica los cambios y aplícale la misma licencia. Consulta sus términos completos. [Archivo LICENSE](LICENSE) · [Resumen oficial de Creative Commons](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es)
 
-> Trello Task Compass · Matriz de tareas, por Javier Monreal-Trigo (JMonrealT) y sus colaboradores. CC BY-NC-SA 4.0. Fuente: https://github.com/JMonrealT/trello-task-compass
+> Task Compass · Matriz de tareas, por Javier Monreal-Trigo (JMonrealT) y sus colaboradores. CC BY-NC-SA 4.0. Fuente: https://github.com/JMonrealT/trello-task-compass
 
 El código es público y la licencia restringe los usos comerciales. Para distinguirlo de las licencias de software de código abierto en sentido estricto, consulta los criterios de la Open Source Initiative. El SDK de Trello y los demás elementos de terceros se rigen por sus propios términos. [Definición de código abierto de la OSI](https://opensource.org/osd)

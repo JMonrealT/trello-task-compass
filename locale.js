@@ -29,6 +29,15 @@ const MatrixLocale = (() => {
     'Filas anteriores': 'Previous rows', 'Filas siguientes': 'Next rows',
     'Columnas anteriores': 'Previous columns', 'Columnas siguientes': 'Next columns',
     'Filas': 'Rows', 'Columnas': 'Columns', 'de': 'of',
+    'Política de privacidad': 'Privacy policy',
+    'Desconectar Task Compass': 'Disconnect Task Compass',
+    'Gestionar permisos en Trello': 'Manage permissions in Trello',
+    'No se pudo desconectar. Revisa los permisos en tu cuenta de Trello.':
+      'Could not disconnect. Check permissions in your Trello account.',
+    'Al desconectar, el Power-Up olvida el permiso guardado. Para revocarlo también en Trello, abre tu cuenta y busca Task Compass en Aplicaciones.':
+      'Disconnecting clears the saved token. To revoke access in Trello as well, open your account and find Task Compass under Applications.',
+    'Trello concede lectura sin caducidad hasta que la revoques. Task Compass consulta las tarjetas de las listas permitidas de este tablero. El permiso de Trello puede abarcar otros tableros.':
+      'Read access lasts until you revoke it. Task Compass requests cards from allowed lists on this board. Trello’s permission can cover other boards.',
     'Acceso de lectura a Trello': 'Read access to Trello',
     'Clave pública de la aplicación': 'Public application key',
     'Usa la clave de API del Power-Up. No introduzcas un token ni el secreto de la aplicación.':

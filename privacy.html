@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Task Compass · Política de privacidad / Privacy policy</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fcfcf8;
+      --ink: #172f39;
+      --muted: #44606a;
+      --accent: #066655;
+      --rule: #c1d5ce;
+      --tint: #e8f4ee;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #0e2028;
+        --ink: #e8f3f5;
+        --muted: #b6cdd4;
+        --accent: #78e1be;
+        --rule: #36545f;
+        --tint: #173a3b;
+      }
+    }
+    * { box-sizing: border-box }
+    body {
+      max-width: 48rem; margin: auto; padding: 0 clamp(1.15rem, 5vw, 2.4rem) 3rem;
+      background: var(--paper); color: var(--ink);
+      font: 1.05rem/1.62 system-ui, sans-serif; overflow-wrap: anywhere;
+    }
+    header, nav { display: flex; align-items: center; gap: .75rem 1.4rem; flex-wrap: wrap }
+    header { justify-content: space-between; padding: 1.25rem 0; border-bottom: 1px solid var(--rule) }
+    h1 { font-size: 1.2rem; letter-spacing: -.025em; margin: 0 }
+    nav a { padding: .5rem 0 }
+    a { color: var(--accent); text-decoration-thickness: .09em; text-underline-offset: .2em }
+    a:hover { text-decoration-thickness: .15em }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: .22rem }
+    article { padding-top: 2rem; scroll-margin-top: .5rem }
+    article + article { border-top: 2px solid var(--rule); margin-top: 2.5rem }
+    h2, h3 { line-height: 1.2; text-wrap: balance }
+    h2 { font-size: clamp(1.9rem, 6vw, 2.7rem); margin: 0; letter-spacing: -.035em }
+    h3 { font-size: 1.25rem; margin: 1.9rem 0 .6rem }
+    p, ul, ol { margin: .55rem 0 1rem }
+    ul, ol { padding-left: 1.35rem }
+    li + li { margin-top: .65rem }
+    li::marker { color: var(--accent); font-weight: bold }
+    .byline { color: var(--muted); font-size: .97rem }
+    .lead { padding: 1rem 1.15rem; background: var(--tint); border-left: .25rem solid var(--accent) }
+    @media print {
+      body { font-size: 11pt; max-width: none; background: white; color: black }
+      a, .byline { color: black }
+      nav, .switch { display: none }
+      h2, h3 { break-after: avoid }
+      article + article { break-before: page; border: 0; margin: 0 }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Task Compass</h1>
+    <nav aria-label="Idioma / Language">
+      <a href="#es" lang="es" hreflang="es">Español</a>
+      <a href="#en" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main>
+    <article id="es" lang="es" aria-labelledby="title-es" tabindex="-1">
+      <h2 id="title-es">Política de privacidad</h2>
+      <p class="byline">Javier Monreal-Trigo · <time datetime="2026-12-26">26 de diciembre de 2026</time></p>
+      <p class="lead"><strong>Task Compass organiza tus tarjetas en el navegador.</strong>
+        Las consultas van directamente a Trello. El Power-Up carece de servidor de datos propio,
+        publicidad y herramientas de analítica.</p>
+
+      <h3>Qué consulta y para qué</h3>
+      <p>Para mostrar la matriz de prioridad, urgencia y esfuerzo, Task Compass consulta el contexto
+        del tablero, el identificador de miembro, el idioma y los nombres e identificadores de las listas.
+        Aplica las exclusiones antes de solicitar las tarjetas abiertas de cada lista incluida.</p>
+      <p>La matriz lee identificadores, títulos, enlaces cortos, etiquetas, vencimientos, estado de
+        finalización y archivo, y posición. El panel opcional de recuentos omite los títulos, enlaces
+        y posiciones. Los títulos y las etiquetas pueden contener datos personales. La aplicación
+        procesa las tarjetas y el texto de búsqueda en memoria mientras la vista permanece abierta.
+        Para editar una tarjeta, la abres en Trello.</p>
+
+      <h3>Acceso y preferencias</h3>
+      <ul>
+        <li><strong>Permiso de lectura.</strong> El conector proporciona la clave pública de la aplicación.
+          Si autorizas el acceso, la biblioteca de Trello guarda un
+          <a href="https://developer.atlassian.com/cloud/trello/power-ups/rest-api-client/">token privado</a>
+          de solo lectura sin caducidad automática. El permiso de Trello puede abarcar más tableros y
+          listas de los que consulta la vista. Puedes revocarlo cuando quieras.</li>
+        <li><strong>En Trello.</strong> Para recordar tu configuración y la última vista, el Power-Up
+          guarda datos privados por usuario y tablero, como idioma, etiquetas personalizadas,
+          exclusiones, colores, identificadores de listas seleccionadas y ajustes gráficos.
+          Permanecen en Trello hasta que se sustituyen o se eliminan. La búsqueda queda fuera de
+          estas preferencias.</li>
+        <li><strong>En el navegador.</strong> La demo utiliza tarjetas ficticias y puede guardar colores.
+          Las instalaciones personalizadas antiguas pueden conservar la clave pública en el
+          almacenamiento local. Estos datos pueden permanecer hasta que los borres.</li>
+      </ul>
+      <p>Las versiones anteriores podían guardar localmente la última vista con identificadores de
+        tablero y miembro, filtros y texto de búsqueda. Al abrir la matriz en ese navegador, se recuperan
+        las preferencias del usuario y tablero actuales sin enviar la búsqueda a Trello. La vista privada
+        existente tiene prioridad. La aplicación intenta eliminar la copia local cuando ya hay una vista
+        privada o cuando la migración termina correctamente. Si falla, la copia puede permanecer en el
+        dispositivo.</p>
+
+      <h3>Servicios que intervienen</h3>
+      <p>Atlassian proporciona Trello, su biblioteca y su API. GitHub Pages sirve los archivos estáticos
+        y <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">registra la dirección IP por seguridad</a>.
+        Puedes consultar los criterios de conservación y las transferencias internacionales en las políticas de
+        <a href="https://www.atlassian.com/legal/privacy-policy">Atlassian</a> y
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
+
+      <h3>Cómo retirar el acceso y borrar datos</h3>
+      <ol>
+        <li>En los <a href="https://trello.com/u/my/account">ajustes de tu cuenta de Trello</a>,
+          ve a <strong>Aplicaciones</strong> y <a href="https://support.atlassian.com/trello/docs/revoking-a-trello-token/">revoca el acceso</a>
+          de Task Compass.</li>
+        <li>En el tablero, abre <strong>Power-Ups → Task Compass → Ajustes</strong> y
+          <a href="https://support.atlassian.com/trello/docs/enabling-power-ups/">elimina la configuración personal</a>.</li>
+        <li>Para retirar datos antiguos, borra los datos del sitio <strong>jmonrealt.github.io</strong>
+          en cada navegador utilizado. Esto puede afectar a otras aplicaciones del mismo dominio.</li>
+      </ol>
+      <p>Son acciones independientes. Tus tarjetas y listas se conservan en Trello.</p>
+
+      <h3>Contacto y derechos</h3>
+      <p>Para consultas de privacidad o solicitudes sobre tus datos, contacta con el autor, Javier Monreal-Trigo,
+        mediante el enlace de <strong>asistencia</strong> de la ficha de Task Compass en el
+        <a href="https://trello.com/power-ups">directorio de Trello</a>. Evita enviar tokens, claves o
+        contenido privado de tableros.</p>
+      <p>Cuando corresponda, puedes solicitar el acceso, rectificación, supresión, limitación del tratamiento
+        y portabilidad de tus datos, así como oponerte al tratamiento. También puedes presentar una reclamación
+        ante la autoridad de protección de datos competente. En España, consulta la guía de la
+        <a href="https://www.aepd.es/derechos-y-deberes/conoce-tus-derechos">Agencia Española de Protección de Datos</a>.</p>
+      <p class="switch"><a href="#en" lang="en" hreflang="en">Read in English</a></p>
+    </article>
+
+    <article id="en" lang="en" aria-labelledby="title-en" tabindex="-1">
+      <h2 id="title-en">Privacy policy</h2>
+      <p class="byline">Javier Monreal-Trigo · <time datetime="2026-12-26">26 December 2026</time></p>
+      <p class="lead"><strong>Task Compass organizes your cards in your browser.</strong>
+        Requests go directly to Trello. The Power-Up has no data server of its own, advertising or
+        analytics tools.</p>
+
+      <h3>What Task Compass reads and why</h3>
+      <p>To display the priority, urgency and effort matrix, Task Compass reads the board context,
+        member ID, language, and list names and IDs. It applies exclusions before requesting open
+        cards from each included list.</p>
+      <p>The matrix reads IDs, titles, short links, labels, due dates, completion and archive status,
+        and position. The optional dashboard omits titles, links and positions. Titles and labels may
+        contain personal information. The Power-Up processes cards and search terms in memory while
+        the view is open. To edit a card, you open it in Trello.</p>
+
+      <h3>Access and preferences</h3>
+      <ul>
+        <li><strong>Read access.</strong> The connector supplies the public application key.
+          If you grant access, Trello's library stores a read-only
+          <a href="https://developer.atlassian.com/cloud/trello/power-ups/rest-api-client/">private token</a>
+          with no automatic expiry. The permission granted by Trello can cover more boards and lists than
+          the view queries. You can revoke it at any time.</li>
+        <li><strong>In Trello.</strong> To remember your settings and last view, the Power-Up stores private
+          preferences for each member and board, including language, label mappings, exclusions, colors,
+          selected list IDs and chart settings. Trello retains them until they are replaced or removed.
+          Search terms are excluded from these preferences.</li>
+        <li><strong>In your browser.</strong> The demo uses fictional cards and can save colors.
+          Older custom installations may keep the public application key in local storage.
+          These items can remain until you clear them.</li>
+      </ul>
+      <p>Earlier versions could save the last view locally with board and member IDs, filters and search terms.
+        When you open the matrix in that browser, Task Compass retrieves the current member's preferences for
+        that board without sending the search terms to Trello. An existing private view takes precedence.
+        The app attempts to remove the local copy once a private view exists or migration succeeds.
+        If this fails, the copy may remain on the device.</p>
+
+      <h3>Service providers</h3>
+      <p>Atlassian provides Trello, its library and its API. GitHub Pages serves the static files and
+        <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">logs IP addresses for security</a>.
+        The privacy policies of <a href="https://www.atlassian.com/legal/privacy-policy">Atlassian</a>
+        and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>
+        explain their retention practices and international data transfers.</p>
+
+      <h3>How to withdraw access and remove data</h3>
+      <ol>
+        <li>Open your <a href="https://trello.com/u/my/account">Trello account settings</a>,
+          find <strong>Applications</strong> and <a href="https://support.atlassian.com/trello/docs/revoking-a-trello-token/">revoke access</a>
+          for Task Compass.</li>
+        <li>On the board, open <strong>Power-Ups → Task Compass → Settings</strong> and
+          choose <a href="https://support.atlassian.com/trello/docs/enabling-power-ups/">Remove personal settings</a>.</li>
+        <li>To clear older data, remove site data for <strong>jmonrealt.github.io</strong> in each browser
+          you used. This can affect other applications on the same domain.</li>
+      </ol>
+      <p>These are separate actions. Your cards and lists remain in Trello.</p>
+
+      <h3>Contact and your rights</h3>
+      <p>For privacy questions or requests about your data, contact the author, Javier Monreal-Trigo,
+        using the <strong>support</strong> link in the Task Compass listing in the
+        <a href="https://trello.com/power-ups">Trello directory</a>. Avoid sending tokens, keys or
+        private board content.</p>
+      <p>Where applicable, you can request access, correction, erasure, restriction of processing and
+        portability of your data, and object to processing. You may also lodge a complaint with the
+        competent data protection authority. In Spain, see the guidance from the
+        <a href="https://www.aepd.es/derechos-y-deberes/conoce-tus-derechos" hreflang="es">Spanish Data Protection Agency</a>.</p>
+      <p class="switch"><a href="#es" lang="es" hreflang="es">Leer en español</a></p>
+    </article>
+  </main>
+</body>
+</html>

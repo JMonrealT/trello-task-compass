@@ -12,7 +12,10 @@ let dashboardFailure = false;
 let invalidMatrixToken = false;
 let codedMatrixCards = false;
 const sdk = `
-  let savedSettings;
+  const mockContext = {
+    board: new URLSearchParams(location.search).get('board') || 'matrix-test-board',
+    member: new URLSearchParams(location.search).get('member') || 'matrix-test-member',
+  };
   window.TrelloPowerUp = {
     initialize: capabilities => { window.capabilities = capabilities; },
     iframe(options) {
@@ -20,10 +23,7 @@ const sdk = `
       return this.mockIframe();
     },
     mockIframe: () => ({
-      getContext: () => ({
-        board: new URLSearchParams(location.search).get('board') || 'matrix-test-board',
-        member: new URLSearchParams(location.search).get('member') || 'matrix-test-member',
-      }),
+      getContext: () => mockContext,
       lists: async (...fields) => {
         if (fields.join(',') !== 'id,name') throw new Error('List metadata must omit cards');
         return [
@@ -50,17 +50,13 @@ const sdk = `
           });
         },
       }),
-      get: async () => savedSettings,
+      get: (scope, visibility, key) => window.mockPluginData(mockContext, scope, visibility, key),
       set: async (scope, visibility, key, value) => {
-        if (scope !== 'board' || visibility !== 'private' || key !== 'matrixSettings') {
-          throw new Error('Unexpected storage location');
-        }
-        localStorage.setItem(key, JSON.stringify(value));
-        savedSettings = value;
+        await window.mockPluginData(mockContext, scope, visibility, key, value);
+        if (key === 'matrixView') window.savedView = value;
       },
     }),
   };
-  savedSettings = JSON.parse(localStorage.getItem('matrixSettings') ?? 'null');
 `;
 
 async function serve(context, sdkBody) {
@@ -547,6 +543,18 @@ async function serve(context, sdkBody) {
     }
 
     const integration = await browser.newContext({ locale: 'en-US' });
+    // Emulate Trello's private plugin data outside the browser's own storage.
+    const pluginData = new Map();
+    let rejectViewWrite = false;
+    await integration.exposeFunction('mockPluginData', ({board, member}, scope, visibility, key, value) => {
+      if (scope !== 'board' || visibility !== 'private' || !['matrixSettings', 'matrixView'].includes(key)) {
+        throw new Error('Unexpected storage location');
+      }
+      const id = [board, member, key].join(':');
+      if (value === undefined) return pluginData.get(id);
+      if (rejectViewWrite && key === 'matrixView') throw new Error('Private data unavailable');
+      pluginData.set(id, value);
+    });
     await serve(integration, sdk);
     const live = await integration.newPage();
     live.on('pageerror', error => errors.push(error.message));
@@ -556,10 +564,18 @@ async function serve(context, sdkBody) {
       const [button, panel] = window.capabilities['board-buttons'](t);
       return {text: button.text, modal: await button.callback(t), panelText: panel.text, bar: await panel.callback(t)};
     });
-    assert.equal(result.text, 'Matrix');
-    assert.deepEqual(result.modal, {url: './matrix.html?view=deadline-bands', title: 'Task matrix', fullscreen: true});
+    assert.equal(result.text, 'Task Compass');
+    assert.deepEqual(result.modal, {url: './matrix.html?v=directory-1', title: 'Task Compass', fullscreen: true});
     assert.equal(result.panelText,'Control panel');
-    assert.deepEqual(result.bar,{url:'./dashboard.html?v=read-only-renewal',title:'Control panel',height:170,resizable:true});
+    assert.deepEqual(result.bar,{url:'./dashboard.html?v=directory-1',title:'Control panel',height:170,resizable:true});
+
+    const firstUse = await integration.newPage();
+    await firstUse.goto(site + '/matrix.html?appKey=' + publicKey);
+    await firstUse.getByRole('button', {name:'Authorize read-only access'}).waitFor();
+    assert.equal(await firstUse.getByLabel('Public application key').isVisible(), false);
+    assert.equal(await firstUse.getByRole('button', {name:'Change public key'}).isVisible(), false);
+    assert.equal(await firstUse.evaluate(() => localStorage.getItem('trello-task-matrix-public-api-key')), null);
+    await firstUse.close();
 
     await live.goto(site + '/matrix.html');
     const access = live.locator('#trello-access');
@@ -624,6 +640,7 @@ async function serve(context, sdkBody) {
     await live.getByRole('button', {name: 'Save', exact: true}).click();
     await live.getByText('Configuración guardada.', {exact: true}).waitFor();
     await live.getByText('Custom priority card', {exact:true}).waitFor({state:'detached'});
+    await live.waitForFunction(() => window.savedView?.groupByList === true);
     await live.reload();
     await live.getByRole('link', {name: /Visible card/}).waitFor();
     assert.equal(await live.locator('html').getAttribute('lang'), 'es');
@@ -649,6 +666,11 @@ async function serve(context, sdkBody) {
     assert.equal(await live.locator('#detail-title').textContent(),'Visible card');
     await cardTab.close();
     assert.deepEqual(apiRequests.slice(beforeExclusion).map(item=>item.path), [1,1].map(n=>'/1/lists/'+listId(n)+'/cards'));
+    await live.waitForFunction(() => window.savedView?.axis === 'effort' && !window.savedView.groupByList);
+    const savedView = pluginData.get('matrix-test-board:matrix-test-member:matrixView');
+    assert.equal('search' in savedView, false);
+    assert.doesNotMatch(JSON.stringify(savedView), /Visible|matrix-test-member|matrix-test-board/);
+    assert.deepEqual(await live.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('trello-task-matrix-view:'))), []);
     const beforeDashboard = apiRequests.length;
     dashboardDue = new Date(Date.now() - 3_600_000).toISOString();
     await live.goto(site + '/dashboard.html?v=board-counts');
@@ -684,7 +706,7 @@ async function serve(context, sdkBody) {
     codedMatrixCards = true;
     await live.reload();
     await live.getByRole('link', {name:/Visible card/}).waitFor();
-    assert.equal(await live.getByRole('searchbox').inputValue(), 'Visible');
+    assert.equal(await live.getByRole('searchbox').inputValue(), '');
     await live.getByRole('button', {name:'Código', exact:true}).click();
     await live.getByRole('button', {name:'Mostrar tarjetas'}).click();
     await live.getByRole('button', {name:'Ajustar a los datos'}).click();
@@ -692,6 +714,7 @@ async function serve(context, sdkBody) {
     await live.getByRole('button', {name:'Leyenda'}).press('ArrowRight');
     const legendLeft = await live.locator('#scatter-key').evaluate(legend => legend.offsetLeft);
     assert.ok(legendLeft > 8);
+    await live.waitForFunction(() => window.savedView?.legend?.x > 8);
 
     await live.reload();
     await live.locator('.scatter-task-label').first().waitFor();
@@ -699,10 +722,11 @@ async function serve(context, sdkBody) {
       ['coordinates-mode', 'true'], ['effort', 'true'], ['scatter-labels-toggle', 'true'],
       ['scatter-fit', 'false'], ['group-lists', 'true'],
     ]) assert.equal(await live.locator('#' + id).getAttribute('aria-pressed'), pressed);
-    assert.equal(await live.getByRole('searchbox').inputValue(), 'Visible');
+    assert.equal(await live.getByRole('searchbox').inputValue(), '');
     assert.equal(await live.locator('#scatter-key').evaluate(legend => legend.offsetLeft), legendLeft);
     await live.locator('#filter-summary').click();
     await live.getByRole('button', {name:'Ninguna', exact:true}).click();
+    await live.waitForFunction(() => window.savedView?.listIds?.length === 0);
     await live.reload();
     await live.locator('#scatter-empty').waitFor();
     assert.match(await live.locator('#filter-summary').innerText(), /^0 listas/);
@@ -710,12 +734,34 @@ async function serve(context, sdkBody) {
     await live.getByRole('button', {name:'Todas', exact:true}).click();
     await live.locator('.scatter-task-label').first().waitFor();
 
+    await live.waitForFunction(() => window.savedView?.listIds === null);
     for (const contextChange of ['board=other-board', 'member=other-member']) {
       await live.goto(site + '/matrix.html?' + contextChange);
       await live.getByRole('link', {name:/Visible card/}).waitFor();
       assert.equal(await live.locator('#labels-mode').getAttribute('aria-pressed'), 'true');
       assert.equal(await live.getByRole('searchbox').inputValue(), '');
     }
+    const oldKey = 'trello-task-matrix-view:matrix-test-board:other-member';
+    const oldView = JSON.stringify({axis: 'effort', search: 'personal search', listIds: [listId(1)]});
+    await live.evaluate(([key, value]) => {
+      localStorage.setItem(key, value);
+      localStorage.setItem(key + '-other', 'untouched');
+    }, [oldKey, oldView]);
+    rejectViewWrite = true;
+    await live.reload();
+    await live.getByRole('link', {name:/Visible card/}).waitFor();
+    assert.equal(await live.locator('#effort').getAttribute('aria-pressed'), 'true');
+    assert.equal(await live.getByRole('searchbox').inputValue(), '');
+    assert.equal(await live.evaluate(key => localStorage.getItem(key), oldKey), oldView);
+    rejectViewWrite = false;
+    await live.reload();
+    await live.getByRole('link', {name:/Visible card/}).waitFor();
+    const migrated = pluginData.get('matrix-test-board:other-member:matrixView');
+    assert.equal(migrated.axis, 'effort');
+    assert.deepEqual(migrated.listIds, [listId(1)]);
+    assert.equal('search' in migrated, false);
+    assert.equal(await live.evaluate(key => localStorage.getItem(key), oldKey), null);
+    assert.equal(await live.evaluate(key => localStorage.getItem(key + '-other'), oldKey), 'untouched');
     assert.deepEqual(errors, []);
     console.log('OK: Chrome, prueba local sin red, conector, ambos ejes, recuentos, filtros, búsqueda, idioma, configuración y navegación con SDK simulado.');
   } finally {

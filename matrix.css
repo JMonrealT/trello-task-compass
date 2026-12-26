@@ -38,6 +38,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 main{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;overflow:auto}
 main>:not(.matrix-wrap){flex-shrink:0}
 
+.settings a{color:var(--accent)}
 .access-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .access-actions:not(:has(> button:not([hidden]))){display:none}
 

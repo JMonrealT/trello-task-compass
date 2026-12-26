@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matriz de tareas</title>
-<link rel="stylesheet" href="./matrix.css?v=deadline-bands">
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Compass</title>
+<link rel="stylesheet" href="./matrix.css?v=directory-1">
 <script src="https://p.trellocdn.com/power-up.min.js" defer></script>
-<script src="./locale.js?v=deadline-bands" defer></script>
+<script src="./locale.js?v=directory-1" defer></script>
 <script src="./model.js?v=deadline-bands" defer></script>
 <script src="./scatter.js?v=deadline-bands" defer></script>
-<script src="./trello-data.js?v=task-compass-author" defer></script>
-<script src="./matrix.js?v=task-compass-author" defer></script>
+<script src="./trello-data.js?v=directory-1" defer></script>
+<script src="./matrix.js?v=directory-1" defer></script>
 </head><body>
 <header class="toolbar">
-  <div class="heading"><h1 data-text>Matriz de tareas</h1><p id="subtitle">Prioridad × urgencia</p></div>
+  <div class="heading"><h1>Task Compass</h1><p id="subtitle">Prioridad × urgencia</p></div>
   <div class="controls">
     <div id="classification" class="segmented" role="group" aria-label="Modo de clasificación">
       <button id="labels-mode" aria-pressed="true" type="button" data-text>Etiquetas</button>
@@ -55,6 +55,13 @@
           </label>
           <button id="save-settings" type="submit" data-text>Guardar</button>
           <p id="settings-status" role="status"></p>
+          <fieldset id="trello-connection" hidden>
+            <legend data-text>Acceso de lectura a Trello</legend>
+            <button type="button" id="disconnect" data-text>Desconectar Task Compass</button>
+            <p data-text>Al desconectar, el Power-Up olvida el permiso guardado. Para revocarlo también en Trello, abre tu cuenta y busca Task Compass en Aplicaciones.</p>
+            <a href="https://trello.com/u/my/account" target="_blank" rel="noopener noreferrer" data-text>Gestionar permisos en Trello</a>
+          </fieldset>
+          <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer" data-text>Política de privacidad</a>
         </form>
       </div>
     </details>
@@ -69,6 +76,8 @@
       <p data-text>Usa la clave de API del Power-Up. No introduzcas un token ni el secreto de la aplicación.</p>
       <button type="submit" data-text>Guardar clave pública</button>
     </form>
+    <p data-text>Trello concede lectura sin caducidad hasta que la revoques. Task Compass consulta las tarjetas de las listas permitidas de este tablero. El permiso de Trello puede abarcar otros tableros.</p>
+    <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer" data-text>Política de privacidad</a>
     <div class="access-actions">
       <button id="trello-authorize" type="button" hidden data-text>Autorizar solo lectura</button>
       <button id="trello-replace-key" type="button" hidden data-text>Cambiar clave pública</button>
