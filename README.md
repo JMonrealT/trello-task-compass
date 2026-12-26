@@ -83,10 +83,10 @@ El botón opcional **Panel de control** abre una barra que resume vencidas, hoy,
 1. Publica el repositorio o un fork mediante GitHub Pages desde la rama principal y la carpeta raíz. Comprueba que `index.html` se sirve por HTTPS.
 2. Crea un Power-Up en el [administrador de Trello](https://trello.com/apps/admin), selecciona el espacio de trabajo y usa la URL HTTPS completa de `index.html` como **Iframe Connector URL**. Para usar el alojamiento de este repositorio, la dirección es `https://jmonrealt.github.io/trello-task-compass/index.html`.
 3. Habilita **board-buttons**. En **Trello Auth**, obtén la clave pública de API de tu Power-Up y registra el origen HTTPS del alojamiento entre los permitidos. El origen incluye el protocolo y el dominio, por ejemplo `https://jmonrealt.github.io`.
-4. Añade el Power-Up al tablero. Abre **Matriz**, introduce la clave pública de la aplicación en **Acceso de lectura a Trello** y pulsa **Autorizar solo lectura**. Confirma el permiso en Trello.
+4. En un tablero de ese espacio, abre **Power-Ups → Añadir Power-Ups → Personalizados** (*Custom*) y activa el Power-Up con el nombre que le diste al registrarlo. Abre **Matriz**, introduce la clave pública de la aplicación en **Acceso de lectura a Trello** y pulsa **Autorizar solo lectura**. Confirma el permiso en Trello.
 5. Comprueba el cambio de eje, el filtro por listas y la apertura de una tarjeta. Si Trello vuelve a solicitar autorización, abre el apartado de acceso y revisa que la clave corresponda a esa instalación.
 
-Consulta la documentación oficial para administrar el Power-Up o preparar un eventual envío al directorio. [Administración de apps](https://developer.atlassian.com/cloud/trello/guides/power-ups/managing-apps/) · [Proceso de revisión del directorio](https://developer.atlassian.com/cloud/trello/guides/power-ups/submitting-your-power-up/)
+El registro habilita el Power-Up en los tableros del espacio elegido. Para aparecer en el directorio público hay que [solicitar la revisión de Trello](https://developer.atlassian.com/cloud/trello/guides/power-ups/submitting-your-power-up/). El campo **Author** de [Basic Information](https://developer.atlassian.com/cloud/trello/guides/power-ups/managing-apps/) determina la autoría que Trello muestra en la ficha y al autorizar el acceso.
 
 ## Privacidad y almacenamiento
 
@@ -99,12 +99,12 @@ Consulta la documentación oficial para administrar el Power-Up o preparar un ev
 
 El proyecto se sirve como HTML, CSS y JavaScript estáticos. El conector registra los botones de tablero, el modelo clasifica las tarjetas y el módulo de dispersión calcula las posiciones. El módulo de datos concentra las consultas de lectura a Trello. La [guía de contribución](CONTRIBUTING.md) incluye el arranque local, las pruebas y cómo proponer cambios.
 
-**Autor y mantenedor del repositorio** · Javier Monreal ([`@JMonrealT`](https://github.com/JMonrealT)). El historial público recoge los créditos de las aportaciones. [Ver contribuidores](https://github.com/JMonrealT/trello-task-compass/graphs/contributors)
+**Autor y mantenedor del repositorio** · Javier Monreal-Trigo ([`@JMonrealT`](https://github.com/JMonrealT)). El historial público recoge los créditos de las aportaciones. [Ver contribuidores](https://github.com/JMonrealT/trello-task-compass/graphs/contributors)
 
 ## Licencia y atribución
 
 El material del proyecto se publica bajo **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**. La licencia permite compartir y adaptar el material con atribución y para fines no comerciales. Si distribuyes una adaptación, indica los cambios y aplícale la misma licencia. Consulta sus términos completos. [Archivo LICENSE](LICENSE) · [Resumen oficial de Creative Commons](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es)
 
-> Trello Task Compass · Matriz de tareas, por Javier Monreal (JMonrealT) y sus colaboradores. CC BY-NC-SA 4.0. Fuente: https://github.com/JMonrealT/trello-task-compass
+> Trello Task Compass · Matriz de tareas, por Javier Monreal-Trigo (JMonrealT) y sus colaboradores. CC BY-NC-SA 4.0. Fuente: https://github.com/JMonrealT/trello-task-compass
 
 El código es público y la licencia restringe los usos comerciales. Para distinguirlo de las licencias de software de código abierto en sentido estricto, consulta los criterios de la Open Source Initiative. El SDK de Trello y los demás elementos de terceros se rigen por sus propios términos. [Definición de código abierto de la OSI](https://opensource.org/osd)

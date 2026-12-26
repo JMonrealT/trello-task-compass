@@ -6,9 +6,7 @@ const data = MatrixTrelloData;
 const apiKey = data.publicKey();
 const cardFields = 'id,idList,labels,due,dueComplete,closed';
 const refreshInterval = 90_000;
-const t = apiKey && window.TrelloPowerUp?.iframe({
-  appKey: apiKey, appName: 'Trello Task Matrix', appAuthor: 'JMonrealT',
-});
+const t = apiKey && window.TrelloPowerUp?.iframe(data.iframeOptions(apiKey));
 const rest = t && t.getRestApi();
 const refresh = $('dashboard-refresh');
 const authorize = $('dashboard-authorize');

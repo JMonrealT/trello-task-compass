@@ -15,7 +15,11 @@ const sdk = `
   let savedSettings;
   window.TrelloPowerUp = {
     initialize: capabilities => { window.capabilities = capabilities; },
-    iframe: () => ({
+    iframe(options) {
+      window.iframeOptions = options;
+      return this.mockIframe();
+    },
+    mockIframe: () => ({
       getContext: () => ({
         board: new URLSearchParams(location.search).get('board') || 'matrix-test-board',
         member: new URLSearchParams(location.search).get('member') || 'matrix-test-member',
@@ -577,6 +581,8 @@ async function serve(context, sdkBody) {
       live.getByRole('button', {name:'Save public key'}).click(),
     ]);
     await accessSummary.waitFor();
+    const expectedOptions = {appKey: publicKey, appName: 'Task Compass', appAuthor: 'Javier Monreal-Trigo'};
+    assert.deepEqual(await live.evaluate(() => window.iframeOptions), expectedOptions);
     assert.equal(await live.getByRole('button', {name:'Authorize read-only access'}).isVisible(), false);
     await accessSummary.click();
     await live.getByRole('button', {name:'Authorize read-only access'}).waitFor();
@@ -646,6 +652,7 @@ async function serve(context, sdkBody) {
     const beforeDashboard = apiRequests.length;
     dashboardDue = new Date(Date.now() - 3_600_000).toISOString();
     await live.goto(site + '/dashboard.html?v=board-counts');
+    assert.deepEqual(await live.evaluate(() => window.iframeOptions), expectedOptions);
     await live.getByText('Última actualización', {exact:false}).waitFor();
     assert.deepEqual(await live.locator('#dashboard-metrics dd').allTextContents(), ['1','0','0','1','0']);
     dashboardDue = undefined;

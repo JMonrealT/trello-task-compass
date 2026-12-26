@@ -1069,7 +1069,7 @@ async function load() {
       if (!t) {
         apiKey = MatrixTrelloData.publicKey();
         t = apiKey
-          ? window.TrelloPowerUp.iframe({appKey: apiKey, appName: 'Trello Task Matrix', appAuthor: 'JMonrealT'})
+          ? window.TrelloPowerUp.iframe(MatrixTrelloData.iframeOptions(apiKey))
           : window.TrelloPowerUp.iframe();
         if (apiKey) restApi = t.getRestApi();
         if (typeof t.get === 'function') {

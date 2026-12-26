@@ -5,6 +5,10 @@ const MatrixTrelloData = (() => {
   const apiKeyStorage = 'trello-task-matrix-public-api-key';
   const validKey = key => /^[a-f0-9]{32}$/i.test(key ?? '');
 
+  function iframeOptions(appKey) {
+    return {appKey, appName: 'Task Compass', appAuthor: 'Javier Monreal-Trigo'};
+  }
+
   function publicKey() {
     try {
       const key = localStorage.getItem(apiKeyStorage);
@@ -56,5 +60,5 @@ const MatrixTrelloData = (() => {
     return result;
   }
 
-  return {apiKeyStorage, validKey, publicKey, boardLists, listCards};
+  return {apiKeyStorage, validKey, publicKey, iframeOptions, boardLists, listCards};
 })();
